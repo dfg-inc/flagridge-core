@@ -8,13 +8,13 @@ describe("catalog", () => {
   it("lists role plugins with SemVer versions", () => {
     const cat = readCatalog();
     expect(cat.plugins.map((p) => p.name).sort()).toEqual([
-      "praxis-architect",
-      "praxis-ba",
-      "praxis-developer",
+      "flagridge-architect",
+      "flagridge-ba",
+      "flagridge-developer",
     ]);
     expect(cat.unpublished?.map((p) => p.name).sort()).toEqual([
-      "praxis-jira",
-      "praxis-quality",
+      "flagridge-jira",
+      "flagridge-quality",
     ]);
 
     for (const plugin of cat.plugins) {

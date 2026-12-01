@@ -4,7 +4,7 @@ import {
   BaToArchitectHandoffSchema,
   DeveloperToQualityHandoffSchema,
   parseContract,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

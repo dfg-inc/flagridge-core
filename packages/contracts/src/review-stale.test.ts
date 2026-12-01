@@ -203,7 +203,7 @@ describe("the accept / agree controls need a page that is still current", () => 
 });
 
 describe("handed-over decisions about the whole item (mode, waivers) are applied only to the state they were made for", () => {
-  const file = (state: WorkflowState, extra: Record<string, unknown>) => ({ contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: state.workItem.id, baseFingerprint: "x", ...extra });
+  const file = (state: WorkflowState, extra: Record<string, unknown>) => ({ contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: state.workItem.id, baseFingerprint: "x", ...extra });
   const waiver = { kind: "prototype", reason: "pure refactor, nothing to show" };
 
   it("a waiver or mode change without baseState, or with a baseState that no longer matches, is a conflict and produces no command", () => {
@@ -251,7 +251,7 @@ describe("handed-over decisions about the whole item (mode, waivers) are applied
 });
 
 describe("what a handed-over file changes is what the dialog shows", () => {
-  const storyFile = (state: WorkflowState, stories: Array<Record<string, unknown>>) => ({ contract: "praxis.review.submission", version: 1, reviewId: "r", view: "stories", workItemId: state.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(state, "stories"), stories: { items: [], stories, accept: false } });
+  const storyFile = (state: WorkflowState, stories: Array<Record<string, unknown>>) => ({ contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "stories", workItemId: state.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(state, "stories"), stories: { items: [], stories, accept: false } });
 
   it("every command in the plan has a line in the details: story edits, exclude and restore included", () => {
     const s = withStories();
@@ -276,7 +276,7 @@ describe("what a handed-over file changes is what the dialog shows", () => {
 });
 
 describe("the dialog shows what will be applied: full text, the plan as agreed, the cascade", () => {
-  const planFile = (state: WorkflowState, entries: Array<Record<string, unknown>>, agree = false) => ({ contract: "praxis.review.submission", version: 1, reviewId: "r", view: "story-plan", workItemId: state.workItem.id, baseFingerprint: fingerprintFor(state, "story-plan"), baseStamp: reviewStamp(state, "story-plan"), plan: { entries, agree } });
+  const planFile = (state: WorkflowState, entries: Array<Record<string, unknown>>, agree = false) => ({ contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "story-plan", workItemId: state.workItem.id, baseFingerprint: fingerprintFor(state, "story-plan"), baseStamp: reviewStamp(state, "story-plan"), plan: { entries, agree } });
 
   it("a plan edit shows the old and the new text, and the agreement lists the plan as it will be after the edit", () => {
     const s = planned();
@@ -291,14 +291,14 @@ describe("the dialog shows what will be applied: full text, the plan as agreed, 
   it("long text is shown in full, never cut", () => {
     const s = withStories();
     const long = `As a manager, I want ${"x".repeat(900)} HOSTILE-TAIL, so that I work.`;
-    const result = plan(s, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "stories", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "stories"), stories: { items: [], stories: [{ storyId: "US-ORD-001", revision: 1, narrative: long }], accept: false } });
+    const result = plan(s, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "stories", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "stories"), stories: { items: [], stories: [{ storyId: "US-ORD-001", revision: 1, narrative: long }], accept: false } });
     expect(result.details.join("\n")).toContain("HOSTILE-TAIL");
   });
 
   it("a requirement change that reaches stories says so and is marked as affecting them (so a handed-over file needs the dialog)", () => {
     const s = withStories();
     const rev = s.requirements.find((r) => r.id === "REQ-ORD-001")!.revision;
-    const file = { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "requirements"), requirements: { requirements: [{ id: "REQ-ORD-001", revision: rev, scope: "excluded", fromScope: "in", criteria: [], addCriteria: [], removeCriteria: [] }], acceptAll: false } };
+    const file = { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "requirements"), requirements: { requirements: [{ id: "REQ-ORD-001", revision: rev, scope: "excluded", fromScope: "in", criteria: [], addCriteria: [], removeCriteria: [] }], acceptAll: false } };
     const result = plan(s, file);
     expect(result.affectsStories).toBe(true);
     expect(result.details.join("\n")).toMatch(/affects stories US-ORD-001.*confirmation is withdrawn.*excludes or restores/);
@@ -312,14 +312,14 @@ describe("the dialog shows what will be applied: full text, the plan as agreed, 
     const stamp = workStateStamp(s);
     const marked = ok(s, { action: "review-requirements", via: "approved", decisions: [{ requirementId: "REQ-ORD-001", acceptance: [{ id: "REQ-ORD-001-AC-01", status: "rejected", comment: "no" }] }] }, LATER);
     expect(workStateStamp(marked)).not.toBe(stamp);
-    const stale = plan(marked, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(marked, "requirements"), baseState: stamp, waivers: [{ kind: "prototype", reason: "pure refactor, nothing to show" }] });
+    const stale = plan(marked, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(marked, "requirements"), baseState: stamp, waivers: [{ kind: "prototype", reason: "pure refactor, nothing to show" }] });
     expect(stale.commands).toHaveLength(0);
     expect(reasons(stale)).toMatch(/work item changed since/);
   });
 });
 
 describe("the plan shown as agreed is the plan that is agreed", () => {
-  const planFile2 = (state: WorkflowState, entries: Array<Record<string, unknown>>) => ({ contract: "praxis.review.submission", version: 1, reviewId: "r", view: "story-plan", workItemId: state.workItem.id, baseFingerprint: fingerprintFor(state, "story-plan"), baseStamp: reviewStamp(state, "story-plan"), plan: { entries, agree: true } });
+  const planFile2 = (state: WorkflowState, entries: Array<Record<string, unknown>>) => ({ contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "story-plan", workItemId: state.workItem.id, baseFingerprint: fingerprintFor(state, "story-plan"), baseStamp: reviewStamp(state, "story-plan"), plan: { entries, agree: true } });
 
   it("exclusions and restores in the same file change the listing, and two entries for one line are merged", () => {
     let s = planned();
@@ -336,7 +336,7 @@ describe("the plan shown as agreed is the plan that is agreed", () => {
   it("a requirement change that reaches only plan lines (no story yet) is shown and gated too", () => {
     const s = planned();
     const rev = s.requirements.find((r) => r.id === "REQ-ORD-002")!.revision;
-    const result = plan(s, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "requirements"), requirements: { requirements: [{ id: "REQ-ORD-002", revision: rev, scope: "deferred", fromScope: "in", criteria: [], addCriteria: [], removeCriteria: [] }], acceptAll: false } });
+    const result = plan(s, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: "x", baseStamp: reviewStamp(s, "requirements"), requirements: { requirements: [{ id: "REQ-ORD-002", revision: rev, scope: "deferred", fromScope: "in", criteria: [], addCriteria: [], removeCriteria: [] }], acceptAll: false } });
     expect(result.affectsStories).toBe(true);
     expect(result.details.join("\n")).toMatch(/affects plan lines US-ORD-002.*excludes or restores the plan lines/);
   });

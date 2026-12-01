@@ -16,8 +16,8 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-// The Quality service executable lives in praxis-runtime since the repository split. Tests that need to
-// start it are skipped (visibly, as "skipped") when this checkout does not contain it; praxis-runtime's
+// The Quality service executable lives in flagridge-runtime since the repository split. Tests that need to
+// start it are skipped (visibly, as "skipped") when this checkout does not contain it; flagridge-runtime's
 // accept:quality-startup covers them end to end.
 const serviceEntry = join(root, "apps/quality-service/dist/main.js");
 const serviceBuildable = existsSync(join(root, "apps/quality-service/package.json"));
@@ -26,7 +26,7 @@ const needsService = serviceBuildable || existsSync(serviceEntry);
 beforeAll(() => {
   const entry = serviceEntry;
   if (needsService && !existsSync(entry)) {
-    const built = spawnSync("npm run build -w @praxis/contracts -w @praxis/knowledge -w @praxis/quality-service", {
+    const built = spawnSync("npm run build -w @flagridge/contracts -w @flagridge/knowledge -w @flagridge/quality-service", {
       cwd: root,
       shell: true,
       encoding: "utf8",
@@ -38,7 +38,7 @@ beforeAll(() => {
 });
 
 function tmpRepo(): string {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-q-ensure-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-q-ensure-"));
   mkdirSync(join(repo, ".git"), { recursive: true });
   return repo;
 }
@@ -73,26 +73,26 @@ function occupyPort(port: number): Promise<() => Promise<void>> {
 }
 
 const previous = {
-  entry: process.env.PRAXIS_QUALITY_ENTRY,
-  port: process.env.PRAXIS_QUALITY_PORT,
-  url: process.env.PRAXIS_QUALITY_URL,
-  timeout: process.env.PRAXIS_QUALITY_STARTUP_TIMEOUT_MS,
-  sqlite: process.env.PRAXIS_QUALITY_SQLITE,
-  simulated: process.env.PRAXIS_QUALITY_SIMULATED_EXEC_PATH,
-  qualityNode: process.env.PRAXIS_QUALITY_NODE,
-  db: process.env.PRAXIS_QUALITY_DB,
+  entry: process.env.FLAGRIDGE_QUALITY_ENTRY,
+  port: process.env.FLAGRIDGE_QUALITY_PORT,
+  url: process.env.FLAGRIDGE_QUALITY_URL,
+  timeout: process.env.FLAGRIDGE_QUALITY_STARTUP_TIMEOUT_MS,
+  sqlite: process.env.FLAGRIDGE_QUALITY_SQLITE,
+  simulated: process.env.FLAGRIDGE_QUALITY_SIMULATED_EXEC_PATH,
+  qualityNode: process.env.FLAGRIDGE_QUALITY_NODE,
+  db: process.env.FLAGRIDGE_QUALITY_DB,
 };
 
 function restoreEnv() {
   for (const [key, val] of Object.entries({
-    PRAXIS_QUALITY_ENTRY: previous.entry,
-    PRAXIS_QUALITY_PORT: previous.port,
-    PRAXIS_QUALITY_URL: previous.url,
-    PRAXIS_QUALITY_STARTUP_TIMEOUT_MS: previous.timeout,
-    PRAXIS_QUALITY_SQLITE: previous.sqlite,
-    PRAXIS_QUALITY_SIMULATED_EXEC_PATH: previous.simulated,
-    PRAXIS_QUALITY_NODE: previous.qualityNode,
-    PRAXIS_QUALITY_DB: previous.db,
+    FLAGRIDGE_QUALITY_ENTRY: previous.entry,
+    FLAGRIDGE_QUALITY_PORT: previous.port,
+    FLAGRIDGE_QUALITY_URL: previous.url,
+    FLAGRIDGE_QUALITY_STARTUP_TIMEOUT_MS: previous.timeout,
+    FLAGRIDGE_QUALITY_SQLITE: previous.sqlite,
+    FLAGRIDGE_QUALITY_SIMULATED_EXEC_PATH: previous.simulated,
+    FLAGRIDGE_QUALITY_NODE: previous.qualityNode,
+    FLAGRIDGE_QUALITY_DB: previous.db,
   })) {
     if (val === undefined) delete process.env[key];
     else process.env[key] = val;
@@ -113,23 +113,23 @@ describe("quality ensure", { timeout: 20_000 }, () => {
   it("status is not_started before ensure and does not create sqlite", async () => {
     const repo = tmpRepo();
     repos.push(repo);
-    process.env.PRAXIS_QUALITY_PORT = String(await freePort());
+    process.env.FLAGRIDGE_QUALITY_PORT = String(await freePort());
     const status = await probeQuality({ repo });
     expect(status.status).toBe("not_started");
-    expect(existsSync(join(repo, ".praxis-quality", "quality.sqlite"))).toBe(false);
+    expect(existsSync(join(repo, ".flagridge-quality", "quality.sqlite"))).toBe(false);
   });
 
   it.skipIf(!needsService)("starts Quality, initializes sqlite, and reuses the same process", async () => {
     const repo = tmpRepo();
     repos.push(repo);
     const port = await freePort();
-    process.env.PRAXIS_QUALITY_PORT = String(port);
-    delete process.env.PRAXIS_QUALITY_ENTRY;
+    process.env.FLAGRIDGE_QUALITY_PORT = String(port);
+    delete process.env.FLAGRIDGE_QUALITY_ENTRY;
     const first = await ensureQuality({ repo });
     expect(["started", "healthy"]).toContain(first.status);
     expect(first.reused).toBe(false);
     expect(first.pid).toBeTruthy();
-    expect(existsSync(join(repo, ".praxis-quality", "quality.sqlite"))).toBe(true);
+    expect(existsSync(join(repo, ".flagridge-quality", "quality.sqlite"))).toBe(true);
     const health = await fetch(first.url);
     expect(health.ok).toBe(true);
     const body = (await health.json()) as { allowedRoot?: string; service?: string };
@@ -145,8 +145,8 @@ describe("quality ensure", { timeout: 20_000 }, () => {
   it("returns QUALITY_PACKAGE_MISSING for a missing executable", async () => {
     const repo = tmpRepo();
     repos.push(repo);
-    process.env.PRAXIS_QUALITY_PORT = String(await freePort());
-    process.env.PRAXIS_QUALITY_ENTRY = join(repo, "no-such-quality.cjs");
+    process.env.FLAGRIDGE_QUALITY_PORT = String(await freePort());
+    process.env.FLAGRIDGE_QUALITY_ENTRY = join(repo, "no-such-quality.cjs");
     try {
       await ensureQuality({ repo });
       throw new Error("expected missing executable to fail");
@@ -159,10 +159,10 @@ describe("quality ensure", { timeout: 20_000 }, () => {
   it("returns QUALITY_PROCESS_EXITED when the child crashes", async () => {
     const repo = tmpRepo();
     repos.push(repo);
-    process.env.PRAXIS_QUALITY_PORT = String(await freePort());
+    process.env.FLAGRIDGE_QUALITY_PORT = String(await freePort());
     const crash = join(repo, "crash.cjs");
     writeFileSync(crash, "process.exit(1);\n");
-    process.env.PRAXIS_QUALITY_ENTRY = crash;
+    process.env.FLAGRIDGE_QUALITY_ENTRY = crash;
     try {
       await ensureQuality({ repo });
       throw new Error("expected crash to fail");
@@ -177,7 +177,7 @@ describe("quality ensure", { timeout: 20_000 }, () => {
     const repo = tmpRepo();
     repos.push(repo);
     const port = await freePort();
-    process.env.PRAXIS_QUALITY_PORT = String(port);
+    process.env.FLAGRIDGE_QUALITY_PORT = String(port);
     const release = await occupyPort(port);
     try {
       await ensureQuality({ repo });
@@ -193,11 +193,11 @@ describe("quality ensure", { timeout: 20_000 }, () => {
   it("bounds health timeout", async () => {
     const repo = tmpRepo();
     repos.push(repo);
-    process.env.PRAXIS_QUALITY_PORT = String(await freePort());
-    process.env.PRAXIS_QUALITY_STARTUP_TIMEOUT_MS = "600";
+    process.env.FLAGRIDGE_QUALITY_PORT = String(await freePort());
+    process.env.FLAGRIDGE_QUALITY_STARTUP_TIMEOUT_MS = "600";
     const hang = join(repo, "hang.cjs");
     writeFileSync(hang, "setInterval(() => {}, 10000);\n");
-    process.env.PRAXIS_QUALITY_ENTRY = hang;
+    process.env.FLAGRIDGE_QUALITY_ENTRY = hang;
     const t0 = Date.now();
     try {
       await ensureQuality({ repo });
@@ -241,9 +241,9 @@ describe("quality ensure", { timeout: 20_000 }, () => {
     const repo = tmpRepo();
     repos.push(repo);
     const port = await freePort();
-    process.env.PRAXIS_QUALITY_PORT = String(port);
-    process.env.PRAXIS_QUALITY_SQLITE = "sqljs";
-    delete process.env.PRAXIS_QUALITY_ENTRY;
+    process.env.FLAGRIDGE_QUALITY_PORT = String(port);
+    process.env.FLAGRIDGE_QUALITY_SQLITE = "sqljs";
+    delete process.env.FLAGRIDGE_QUALITY_ENTRY;
     const first = await ensureQuality({ repo });
     expect(["started", "healthy"]).toContain(first.status);
     const health = await fetch(first.url);
@@ -251,7 +251,7 @@ describe("quality ensure", { timeout: 20_000 }, () => {
     const body = (await health.json()) as { sqliteEngine?: string };
     expect(body.sqliteEngine).toBe("sqljs");
     expect(first.sqliteBackend).toBe("sqljs");
-    expect(existsSync(join(repo, ".praxis-quality", "quality.sqlite"))).toBe(true);
+    expect(existsSync(join(repo, ".flagridge-quality", "quality.sqlite"))).toBe(true);
   });
 
   it("selects a worker runtime for Claude Helper (Plugin) execPath", async () => {
@@ -260,7 +260,7 @@ describe("quality ensure", { timeout: 20_000 }, () => {
       "/Applications/Claude.app/Contents/Frameworks/Claude Helper (Plugin).app/Contents/MacOS/Claude Helper (Plugin)";
     expect(isElectronHelperExecutable(helper)).toBe(true);
     expect(isElectronHelperExecutable(process.execPath)).toBe(false);
-    process.env.PRAXIS_QUALITY_SIMULATED_EXEC_PATH = helper;
+    process.env.FLAGRIDGE_QUALITY_SIMULATED_EXEC_PATH = helper;
     const runtime = resolveQualityChildRuntime();
     expect(runtime.mode).toBe("worker");
     expect(runtime.execPath).toBe(process.execPath);
@@ -271,17 +271,17 @@ describe("quality ensure", { timeout: 20_000 }, () => {
     const repo = tmpRepo();
     repos.push(repo);
     const port = await freePort();
-    process.env.PRAXIS_QUALITY_PORT = String(port);
-    process.env.PRAXIS_QUALITY_SIMULATED_EXEC_PATH =
+    process.env.FLAGRIDGE_QUALITY_PORT = String(port);
+    process.env.FLAGRIDGE_QUALITY_SIMULATED_EXEC_PATH =
       "/Applications/Claude.app/Contents/Frameworks/Claude Helper (Plugin).app/Contents/MacOS/Claude Helper (Plugin)";
-    delete process.env.PRAXIS_QUALITY_ENTRY;
+    delete process.env.FLAGRIDGE_QUALITY_ENTRY;
     const first = await ensureQuality({ repo });
     expect(["started", "healthy"]).toContain(first.status);
     expect(first.runtimeMode).toBe("worker");
     expect(first.pid).toBe(process.pid);
     const health = await fetch(first.url);
     expect(health.ok).toBe(true);
-    expect(existsSync(join(repo, ".praxis-quality", "quality.sqlite"))).toBe(true);
+    expect(existsSync(join(repo, ".flagridge-quality", "quality.sqlite"))).toBe(true);
     const second = await ensureQuality({ repo });
     expect(second.reused).toBe(true);
     expect(second.pid).toBe(first.pid);
@@ -290,8 +290,8 @@ describe("quality ensure", { timeout: 20_000 }, () => {
   it.skipIf(!needsService)("captures async spawn errors instead of missing pid", async () => {
     const repo = tmpRepo();
     repos.push(repo);
-    process.env.PRAXIS_QUALITY_PORT = String(await freePort());
-    process.env.PRAXIS_QUALITY_NODE = join(repo, "missing-node-binary");
+    process.env.FLAGRIDGE_QUALITY_PORT = String(await freePort());
+    process.env.FLAGRIDGE_QUALITY_NODE = join(repo, "missing-node-binary");
     try {
       await ensureQuality({ repo });
       throw new Error("expected missing node executable to fail");

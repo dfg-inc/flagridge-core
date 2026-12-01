@@ -1,6 +1,6 @@
-# @praxis/knowledge
+# @flagridge/knowledge
 
-Company / product / service rule corpus and finding-lift helpers for Praxis Phase 1.
+Company / product / service rule corpus and finding-lift helpers for Flagridge Phase 1.
 
 ## Dataset layout
 
@@ -55,7 +55,7 @@ Malformed rule/precedent files are **not** treated as valid; their errors appear
 
 ## `.project` → `knowledge.path`
 
-Session bootstrap (`@praxis/plugin-sdk.bootstrapSession`) reads `.project` via `@praxis/project-config`:
+Session bootstrap (`@flagridge/plugin-sdk.bootstrapSession`) reads `.project` via `@flagridge/project-config`:
 
 ```yaml
 knowledge:
@@ -75,15 +75,15 @@ knowledge:
 ## CLI
 
 ```bash
-praxis-knowledge slice --root <path> --role ba --stage research [--product id] [--service id]
-praxis-knowledge precedent --path <file.md>
-praxis-knowledge finding propose --store findings.json --kind architecture-decision \
+flagridge-knowledge slice --root <path> --role ba --stage research [--product id] [--service id]
+flagridge-knowledge precedent --path <file.md>
+flagridge-knowledge finding propose --store findings.json --kind architecture-decision \
   --id async-queue --title "…" --body "…" --ref ADR-1 --ref ADR-2
-praxis-knowledge finding successful-override --store findings.json \
+flagridge-knowledge finding successful-override --store findings.json \
   --original-rule prefer-sync-dc --override-level product --override-source demo --ref demo/ADR-9
-praxis-knowledge finding reject --store findings.json --id async-queue --reason "too narrow"
-praxis-knowledge finding accept --store findings.json --id prefer-hello
-praxis-knowledge finding list --store findings.json
+flagridge-knowledge finding reject --store findings.json --id async-queue --reason "too narrow"
+flagridge-knowledge finding accept --store findings.json --id prefer-hello
+flagridge-knowledge finding list --store findings.json
 ```
 
 ## Finding lifecycle

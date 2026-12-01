@@ -142,7 +142,7 @@ describe("alpha.48 compatibility", () => {
 describe("two tabs of the same review: a stale save never overwrites fresher data", () => {
   const AC1 = "REQ-ORD-002-AC-01";
   const page = (state: WorkflowState, criteria: Array<Record<string, unknown>>) => ({
-    contract: "praxis.review.submission",
+    contract: "flagridge.review.submission",
     version: 1,
     reviewId: "r1",
     view: "requirements",
@@ -197,7 +197,7 @@ describe("stale saves of requirement-level remarks and whitespace in stored text
     const opened = seeded();
     const changed = applyWorkflowCommand(opened, { action: "revise-requirement", id: "REQ-ORD-002", statement: "Export, reworded" }, { now: T2 }).state;
     const submission = {
-      contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: changed.workItem.id, baseFingerprint: "old",
+      contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: changed.workItem.id, baseFingerprint: "old",
       requirements: { requirements: [{ id: "REQ-ORD-002", revision: 1, comment: "stale remark", criteria: [], addCriteria: [], removeCriteria: [] }], acceptAll: false },
     };
     const plan = submissionToCommands(changed, submission);

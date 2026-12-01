@@ -5,31 +5,31 @@
   "channelNote": "Public URL assigned after EXTERNAL domain/TLS + mirror sync",
   "plugins": [
     {
-      "name": "praxis-ba",
-      "package": "@praxis/ba",
+      "name": "flagridge-ba",
+      "package": "@flagridge/ba",
       "version": "0.1.0-alpha.49.1",
       "license": "Apache-2.0"
     },
     {
-      "name": "praxis-architect",
-      "package": "@praxis/architect",
+      "name": "flagridge-architect",
+      "package": "@flagridge/architect",
       "version": "0.1.0-alpha.49.1",
       "license": "Apache-2.0"
     },
     {
-      "name": "praxis-developer",
-      "package": "@praxis/developer",
+      "name": "flagridge-developer",
+      "package": "@flagridge/developer",
       "version": "0.1.0-alpha.49.1",
       "license": "Apache-2.0"
     }
   ],
   "unpublished": [
     {
-      "name": "praxis-quality",
+      "name": "flagridge-quality",
       "reason": "quality-service is not a standalone catalog entry (it ships inside the Runtime and the Quality plugin; Apache-2.0)"
     },
     {
-      "name": "praxis-jira",
+      "name": "flagridge-jira",
       "reason": "Jira mediator is not a standalone role plugin (it ships inside the Runtime; Apache-2.0)"
     }
   ]

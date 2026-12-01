@@ -22,7 +22,7 @@ import {
   jiraEpicOp,
   jiraSmokeOp,
   jiraStatusOp,
-  PraxisOpError,
+  FlagridgeOpError,
   projectInitApplyOp,
   projectInitPreviewOp,
   projectStatusOp,
@@ -47,13 +47,13 @@ import {
   developerGitDeliveryStatusOp,
   developerGitLinkJiraPreviewOp,
   developerGitLinkJiraApplyOp,
-  loadPraxisDotenv,
+  loadFlagridgeDotenv,
   redact,
   workPackageListOp,
   workPackageShowOp,
   type OpContext,
 } from "./operations.js";
-import { redactCredentials, redactCredentialsDeep, withApprovalChannel } from "@praxis/contracts";
+import { redactCredentials, redactCredentialsDeep, withApprovalChannel } from "@flagridge/contracts";
 import { terminalApprovalChannel } from "./terminal-approval.js";
 
 function unbundledPackageVersion(): string {
@@ -66,7 +66,7 @@ function unbundledPackageVersion(): string {
   }
 }
 
-const VERSION = String(process.env.PRAXIS_BUNDLE_VERSION || unbundledPackageVersion());
+const VERSION = String(process.env.FLAGRIDGE_BUNDLE_VERSION || unbundledPackageVersion());
 
 export type Flags = {
   json: boolean;
@@ -186,7 +186,7 @@ export async function runCli(argv: string[]): Promise<ExitCode> {
   const flags = parseFlags(argv);
   const repo = resolve(flags.repo);
   // The filtered loader: a repository file can never set approval variables.
-  loadPraxisDotenv(repo);
+  loadFlagridgeDotenv(repo);
   const path = flags.argv;
 
   if (flags.version && path.length === 0) {
@@ -253,7 +253,7 @@ export async function runCli(argv: string[]): Promise<ExitCode> {
         }),
       );
     } else {
-      process.stderr.write(`praxis: ${message}\n`);
+      process.stderr.write(`flagridge: ${message}\n`);
     }
     return code;
   }
@@ -274,19 +274,19 @@ async function dispatch(
   if (a === "work-package") return wpCmd(b, ctx);
   if (a === "developer") return developerCmd(b, ctx);
   if (a === "quality") return qualityCmd(b, ctx);
-  throw new PraxisOpError("INVALID_INPUT", `unknown command: ${path.join(" ")}. See praxis --help`);
+  throw new FlagridgeOpError("INVALID_INPUT", `unknown command: ${path.join(" ")}. See flagridge --help`);
 }
 
 async function projectCmd(sub: string | undefined, flags: Flags, ctx: OpContext) {
   if (!sub || sub === "status") return projectStatusOp(ctx);
   if (sub === "init") {
     if (!flags.infer) {
-      throw new PraxisOpError("INVALID_INPUT", "usage: praxis project init --infer [--confirm YES]");
+      throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge project init --infer [--confirm YES]");
     }
     if (flags.confirm !== "YES") return projectInitPreviewOp(ctx);
     return projectInitApplyOp(ctx);
   }
-  throw new PraxisOpError("INVALID_INPUT", "usage: praxis project status|init");
+  throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge project status|init");
 }
 
 async function jiraCmd(sub: string | undefined, ctx: OpContext) {
@@ -294,69 +294,69 @@ async function jiraCmd(sub: string | undefined, ctx: OpContext) {
   if (sub === "smoke") return jiraSmokeOp(ctx);
   if (sub === "discover") return jiraDiscoverOp(ctx);
   if (sub === "epic") {
-    if (!ctx.epic) throw new PraxisOpError("INVALID_INPUT", "usage: praxis jira epic --epic KEY");
+    if (!ctx.epic) throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge jira epic --epic KEY");
     return jiraEpicOp(ctx);
   }
   if (sub === "status") {
-    if (!ctx.epic) throw new PraxisOpError("INVALID_INPUT", "usage: praxis jira status --epic KEY");
+    if (!ctx.epic) throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge jira status --epic KEY");
     return jiraStatusOp(ctx);
   }
-  throw new PraxisOpError("INVALID_INPUT", "usage: praxis jira smoke|discover|epic|status");
+  throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge jira smoke|discover|epic|status");
 }
 
 async function baCmd(sub: string | undefined, ctx: OpContext) {
   if (!sub) return { help: helpFor(["ba"]) };
   if (sub === "status") {
-    if (!ctx.epic) throw new PraxisOpError("INVALID_INPUT", "usage: praxis ba status --epic KEY");
+    if (!ctx.epic) throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge ba status --epic KEY");
     return baStatusOp(ctx);
   }
   if (sub === "preview") {
-    if (!ctx.epic) throw new PraxisOpError("INVALID_INPUT", "usage: praxis ba preview --epic KEY");
+    if (!ctx.epic) throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge ba preview --epic KEY");
     return baPreviewOp(ctx);
   }
   if (sub === "apply") {
-    if (!ctx.epic) throw new PraxisOpError("INVALID_INPUT", "usage: praxis ba apply --epic KEY");
+    if (!ctx.epic) throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge ba apply --epic KEY");
     return baApplyOp(ctx);
   }
-  throw new PraxisOpError("INVALID_INPUT", "usage: praxis ba status|preview|apply");
+  throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge ba status|preview|apply");
 }
 
 async function architectCmd(sub: string | undefined, ctx: OpContext) {
   if (!sub) return { help: helpFor(["architect"]) };
   if (sub === "status") {
     if (!ctx.epic) {
-      throw new PraxisOpError("INVALID_INPUT", "usage: praxis architect status --epic KEY");
+      throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge architect status --epic KEY");
     }
     return architectStatusOp(ctx);
   }
   if (sub === "preview") {
     if (!ctx.epic) {
-      throw new PraxisOpError("INVALID_INPUT", "usage: praxis architect preview --epic KEY [--wp WP-ID]");
+      throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge architect preview --epic KEY [--wp WP-ID]");
     }
     return architectPreviewOp(ctx);
   }
   if (sub === "apply") {
     if (!ctx.epic) {
-      throw new PraxisOpError("INVALID_INPUT", "usage: praxis architect apply --epic KEY [--wp WP-ID]");
+      throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge architect apply --epic KEY [--wp WP-ID]");
     }
     return architectApplyOp(ctx);
   }
-  throw new PraxisOpError("INVALID_INPUT", "usage: praxis architect status|preview|apply");
+  throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge architect status|preview|apply");
 }
 
 async function wpCmd(sub: string | undefined, ctx: OpContext) {
   if (!sub) return { help: helpFor(["work-package"]) };
   if (sub === "list") return workPackageListOp(ctx);
   if (sub === "show" || sub === "status") return workPackageShowOp(ctx);
-  throw new PraxisOpError("INVALID_INPUT", "usage: praxis work-package list|show|status");
+  throw new FlagridgeOpError("INVALID_INPUT", "usage: flagridge work-package list|show|status");
 }
 
 async function developerCmd(sub: string | undefined, ctx: OpContext) {
   if (!sub) return { help: helpFor(["developer"]) };
   if (!ctx.wp) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       "INVALID_INPUT",
-      `usage: praxis developer ${sub ?? "status"} --wp ID_OR_KEY`,
+      `usage: flagridge developer ${sub ?? "status"} --wp ID_OR_KEY`,
     );
   }
   if (sub === "status") return developerStatusOp(ctx);
@@ -379,9 +379,9 @@ async function developerCmd(sub: string | undefined, ctx: OpContext) {
   if (sub === "git-delivery-status") return developerGitDeliveryStatusOp(ctx);
   if (sub === "git-link-jira-preview") return developerGitLinkJiraPreviewOp(ctx);
   if (sub === "git-link-jira") return developerGitLinkJiraApplyOp(ctx);
-  throw new PraxisOpError(
+  throw new FlagridgeOpError(
     "INVALID_INPUT",
-    "usage: praxis developer status|claim|release|complete|complete-recovery-preview|complete-recovery-apply|git-status|git-connect-preview|git-connect|git-preview|git-commit|git-publish-preview|git-publish|git-merge-request-preview|git-merge-request|git-delivery-status",
+    "usage: flagridge developer status|claim|release|complete|complete-recovery-preview|complete-recovery-apply|git-status|git-connect-preview|git-connect|git-preview|git-commit|git-publish-preview|git-publish|git-merge-request-preview|git-merge-request|git-delivery-status",
   );
 }
 
@@ -394,8 +394,8 @@ async function qualityCmd(sub: string | undefined, ctx: OpContext) {
   if (sub === "apply-preview") return qualityApplyPreviewOp(ctx);
   if (sub === "apply-status") return qualityApplyStatusOp(ctx);
   if (sub === "apply") return qualityApplyOp(ctx);
-  throw new PraxisOpError(
+  throw new FlagridgeOpError(
     "INVALID_INPUT",
-    "usage: praxis quality status|ensure|review|report|review-show|apply-preview|apply-status|apply",
+    "usage: flagridge quality status|ensure|review|report|review-show|apply-preview|apply-status|apply",
   );
 }

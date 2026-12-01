@@ -12,7 +12,7 @@ import {
   createMockFetch,
   createMockJiraState,
   LOCALIZED_RU_TRANSITIONS,
-} from "@praxis/jira";
+} from "@flagridge/jira";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WP = "WP-20260914-002";
@@ -24,13 +24,13 @@ function fail(msg) {
 }
 
 const built = spawnSync(
-  "npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira -w @praxis/cli",
+  "npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira -w @flagridge/cli",
   { cwd: root, shell: true, encoding: "utf8" },
 );
 if ((built.status ?? 1) !== 0) fail(`build failed\n${built.stderr || built.stdout}`);
 
-const { developerStatusOp, qualityApplyStatusOp } = await import("@praxis/cli/operations");
-const { writeQualityEvidence, applyQualityReview } = await import("@praxis/jira/workflow");
+const { developerStatusOp, qualityApplyStatusOp } = await import("@flagridge/cli/operations");
+const { writeQualityEvidence, applyQualityReview } = await import("@flagridge/jira/workflow");
 const { JIRA_CFG } = await import("./preview-fixture.mjs");
 
 function write(repo, rel, body) {
@@ -64,26 +64,26 @@ const provider = createFixtureJiraProvider({
 });
 const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
 const sibling = await provider.createIssue({ summary: "sibling", issueType: "Task" });
-await provider.writePraxisState(wp.key, {
+await provider.writeFlagridgeState(wp.key, {
   lifecycle: "ready-for-qa",
   implementationState: "complete",
   readyForQuality: true,
   qualityState: "pending",
 });
-await provider.setIssueProperty(wp.key, "praxis.claim", { state: "active", actor: "dev" });
-await provider.setIssueProperty(wp.key, "praxis.workPackageManifest", {
+await provider.setIssueProperty(wp.key, "flagridge.claim", { state: "active", actor: "dev" });
+await provider.setIssueProperty(wp.key, "flagridge.workPackageManifest", {
   id: WP,
   status: "ready-for-qa",
   claim: { state: "active" },
 });
-const repo = mkdtempSync(join(tmpdir(), "praxis-qstate-"));
+const repo = mkdtempSync(join(tmpdir(), "flagridge-qstate-"));
 seedLocal(repo, wp.key);
 write(repo, `work-packages/${SIBLING}/manifest.json`, {
   id: SIBLING,
   jiraIssueKey: sibling.key,
   qualityState: "pending",
 });
-await provider.writePraxisState(sibling.key, { qualityState: "pending" });
+await provider.writeFlagridgeState(sibling.key, { qualityState: "pending" });
 
 const postsBefore = state.transitionPosts.length;
 const statusA = await developerStatusOp({ repo, wp: WP, provider });
@@ -107,18 +107,18 @@ const applied = await applyQualityReview({
   provider,
   repo,
   workPackageId: WP,
-  previewFingerprint: (await (await import("@praxis/cli/operations")).qualityApplyPreviewOp({ repo, wp: WP, provider }))
+  previewFingerprint: (await (await import("@flagridge/cli/operations")).qualityApplyPreviewOp({ repo, wp: WP, provider }))
     .previewFingerprint,
   syncQualityStore: async () => ({ ok: true }),
 });
 if (!applied.ok) fail(`C: apply ${JSON.stringify(applied)}`);
 const statusC = await developerStatusOp({ repo, wp: WP, provider });
 if (statusC.qualityState !== "approved") fail(`D: developer_status ${statusC.qualityState}`);
-const praxis = await provider.readPraxisState(wp.key);
-if (praxis?.qualityState !== "approved") fail(`E: praxis.state ${praxis?.qualityState}`);
+const flagridge = await provider.readFlagridgeState(wp.key);
+if (flagridge?.qualityState !== "approved") fail(`E: flagridge.state ${flagridge?.qualityState}`);
 const manifest = JSON.parse(readFileSync(join(repo, "work-packages", WP, "manifest.json"), "utf8"));
 if (manifest.qualityState !== "approved") fail(`F: local ${manifest.qualityState}`);
-const stale = await provider.getIssueProperty(wp.key, "praxis.workPackageManifest");
+const stale = await provider.getIssueProperty(wp.key, "flagridge.workPackageManifest");
 if (stale?.qualityState === "approved") fail("G: test expected historical snapshot without qualityState");
 if (statusC.qualityState !== "approved") fail("G: stale manifest overrode qualityState");
 if (statusC.claimState !== "active") fail(`H: claim ${statusC.claimState}`);
@@ -140,7 +140,7 @@ proven.push("M status did not shrink Jira transition log");
     fetchImpl: createMockFetch(partState, { flavor: "cloud", projectKey: "PRX" }),
   });
   const partWp = await partProvider.createIssue({ summary: "partial", issueType: "Task" });
-  const partRepo = mkdtempSync(join(tmpdir(), "praxis-qstate-part-"));
+  const partRepo = mkdtempSync(join(tmpdir(), "flagridge-qstate-part-"));
   seedLocal(partRepo, partWp.key);
   writeQualityEvidence(partRepo, {
     reviewId: 4,
@@ -149,7 +149,7 @@ proven.push("M status did not shrink Jira transition log");
     verdict: "PASSED",
     snapshot: { digest: "", files: [] },
   });
-  const { qualityApplyPreviewOp } = await import("@praxis/cli/operations");
+  const { qualityApplyPreviewOp } = await import("@flagridge/cli/operations");
   const preview = await qualityApplyPreviewOp({ repo: partRepo, wp: WP, provider: partProvider });
   partState.transitionPostStatus = 400;
   const part = await applyQualityReview({
@@ -179,7 +179,7 @@ proven.push("M status did not shrink Jira transition log");
 
 {
   const histWp = await provider.createIssue({ summary: "hist", issueType: "Task" });
-  const histRepo = mkdtempSync(join(tmpdir(), "praxis-qstate-hist-"));
+  const histRepo = mkdtempSync(join(tmpdir(), "flagridge-qstate-hist-"));
   write(histRepo, `work-packages/${WP}/manifest.json`, {
     id: WP,
     jiraIssueKey: histWp.key,
@@ -187,14 +187,14 @@ proven.push("M status did not shrink Jira transition log");
   });
   write(histRepo, `design/${WP}/dev/completion-evidence.json`, { readyForQuality: true });
   write(histRepo, `design/${WP}/dev/quality-handoff.json`, { contract: "developer.quality.handoff" });
-  await provider.writePraxisState(histWp.key, { qualityState: "approved", reviewId: 1, implementationState: "complete" });
-  await provider.setIssueProperty(histWp.key, "praxis.workPackageManifest", { status: "ready-for-qa" });
+  await provider.writeFlagridgeState(histWp.key, { qualityState: "approved", reviewId: 1, implementationState: "complete" });
+  await provider.setIssueProperty(histWp.key, "flagridge.workPackageManifest", { status: "ready-for-qa" });
   const hist = await developerStatusOp({ repo: histRepo, wp: WP, provider });
   if (hist.qualityState !== "approved") fail(`K: missing fields inferred pending ${hist.qualityState}`);
   proven.push("K historical manifest missing new fields");
 }
 
-if (String(JIRA_CFG.baseUrl || "").includes("praxis-integration-test.atlassian.net")) {
+if (String(JIRA_CFG.baseUrl || "").includes("flagridge-integration-test.atlassian.net")) {
   fail("live Jira base");
 }
 console.log(`PASS quality-state-consistency ${proven.join("; ")}`);

@@ -26,7 +26,7 @@ function readJson(path: string): Record<string, unknown> | null {
 
 export function readQualitySnapshot(repo: string, workPackageId: string): QualitySnapshot {
   const primary = join(repo, "design", workPackageId, "qa", "quality-review.json");
-  const sidecar = join(repo, ".praxis-jira", "quality", `${workPackageId}.review.json`);
+  const sidecar = join(repo, ".flagridge-jira", "quality", `${workPackageId}.review.json`);
   const raw = readJson(primary) ?? readJson(sidecar);
   const source = raw ? (existsSync(primary) ? primary : sidecar) : null;
   const snapshot = raw?.snapshot && typeof raw.snapshot === "object" ? (raw.snapshot as Record<string, unknown>) : {};

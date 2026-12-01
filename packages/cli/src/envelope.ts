@@ -1,4 +1,4 @@
-export const JSON_CONTRACT = "praxis.cli.envelope";
+export const JSON_CONTRACT = "flagridge.cli.envelope";
 
 export type CliEnvelope = {
   ok: boolean;

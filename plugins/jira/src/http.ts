@@ -48,7 +48,7 @@ export function isTransientHttp(status: number): boolean {
 export const DEFAULT_JIRA_REQUEST_TIMEOUT_MS = 8000;
 
 export function jiraRequestTimeoutMs(): number {
-  const n = Number(process.env.PRAXIS_JIRA_TIMEOUT_MS);
+  const n = Number(process.env.FLAGRIDGE_JIRA_TIMEOUT_MS);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_JIRA_REQUEST_TIMEOUT_MS;
 }
 
@@ -111,7 +111,7 @@ export async function sleepBackoff(
   attempt: number,
   retryAfter: string | null | undefined,
 ): Promise<void> {
-  if (process.env.PRAXIS_JIRA_RETRY_BACKOFF_MS === "0") return;
+  if (process.env.FLAGRIDGE_JIRA_RETRY_BACKOFF_MS === "0") return;
   const fromHeader = retryAfter ? Number(retryAfter) * 1000 : NaN;
   const base = Number.isFinite(fromHeader) ? fromHeader : 200 * 2 ** (attempt - 1);
   const jitter = Math.floor(Math.random() * 50);
@@ -129,7 +129,7 @@ export function contextualTransportError(
   const msg = err instanceof Error ? err.message : String(err);
   const safe = msg
     .replace(/Authorization:\s*\S+/gi, "Authorization=<redacted>")
-    .replace(/PRAXIS_JIRA_TOKEN=\S+/g, "PRAXIS_JIRA_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_JIRA_TOKEN=\S+/g, "FLAGRIDGE_JIRA_TOKEN=<redacted>")
     .replace(/Bearer\s+\S+/g, "Bearer <redacted>");
   return new Error(
     `Jira ${ctx.provider} ${ctx.method} ${ctx.path} failed after ${ctx.attempt} attempt(s)${code ? ` code=${code}` : ""}: ${safe}`,

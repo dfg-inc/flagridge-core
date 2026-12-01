@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Prints what Praxis has actually SAVED for a project, read straight from .praxis/workflow (not from what Claude says).
+// Prints what Flagridge has actually SAVED for a project, read straight from .flagridge/workflow (not from what Claude says).
 //   node lab-status.mjs [project dir]      default: current directory
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 const dir = resolve(process.argv[2] ?? ".");
-const wf = join(dir, ".praxis", "workflow");
-if (!existsSync(wf)) { console.log(`no Praxis state in ${dir} (.praxis/workflow is missing)`); process.exit(0); }
+const wf = join(dir, ".flagridge", "workflow");
+if (!existsSync(wf)) { console.log(`no Flagridge state in ${dir} (.flagridge/workflow is missing)`); process.exit(0); }
 const index = JSON.parse(readFileSync(join(wf, "index.json"), "utf8"));
 console.log(`work items: ${index.items.length}   current: ${index.current ?? "(none selected)"}`);
 for (const item of index.items) {

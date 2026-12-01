@@ -94,12 +94,12 @@ function seedDesign(repo: string, id = "WP-20260914-002") {
 
 function writePassingProject(repo: string) {
   writeFileSync(
-    join(repo, "_praxis_verify.mjs"),
+    join(repo, "_flagridge_verify.mjs"),
     "console.log('Tests 5 passed'); process.exit(0);\n",
   );
   writeFileSync(
     join(repo, ".project"),
-    "stack: [node]\nquality:\n  test: node _praxis_verify.mjs\n",
+    "stack: [node]\nquality:\n  test: node _flagridge_verify.mjs\n",
   );
 }
 
@@ -110,7 +110,7 @@ async function seedReady(opts?: { availableTransitions?: typeof LOCALIZED_RU_TRA
   const fetchImpl = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
   const provider = createFixtureJiraProvider({ config: cfg(), fetchImpl });
   const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-  const repo = mkdtempSync(join(tmpdir(), "praxis-complete-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-complete-"));
   await baAnalyzeEpic({
     provider,
     epicKey: epic.key,
@@ -175,7 +175,7 @@ describe("developer complete", () => {
     const handoff = JSON.parse(readFileSync(result.qualityHandoffPath, "utf8"));
     expect(handoff.contract).toBe("developer.quality.handoff");
     expect(handoff.jiraWorkPackageKey).toBe(wpKey);
-    const claim = await provider.getIssueProperty<{ state: string }>(wpKey, "praxis.claim");
+    const claim = await provider.getIssueProperty<{ state: string }>(wpKey, "flagridge.claim");
     expect(claim?.state).toBe("active");
     const afterDone = state.transitionPosts.filter((p) => (p.body as { id?: string }).id === "31").length;
     expect(afterDone).toBe(beforeDone);
@@ -186,10 +186,10 @@ describe("developer complete", () => {
 
   it("blocks completion when verification fails and does not Done Jira", async () => {
     const { provider, state, repo, wpKey } = await seedReady();
-    writeFileSync(join(repo, "_praxis_fail.mjs"), "process.exit(1);\n");
+    writeFileSync(join(repo, "_flagridge_fail.mjs"), "process.exit(1);\n");
     writeFileSync(
       join(repo, ".project"),
-      "stack: [node]\nquality:\n  test: node _praxis_fail.mjs\n",
+      "stack: [node]\nquality:\n  test: node _flagridge_fail.mjs\n",
     );
     await expect(developerCompleteWp({ provider, wpKey, repo })).rejects.toMatchObject({
       code: "VERIFICATION_FAILED",

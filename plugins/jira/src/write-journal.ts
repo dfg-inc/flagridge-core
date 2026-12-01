@@ -1,9 +1,9 @@
 import { join } from "node:path";
-import type { JiraWriteJournalEntry, JiraWriteOpState } from "@praxis/contracts";
+import type { JiraWriteJournalEntry, JiraWriteOpState } from "@flagridge/contracts";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
 
 export function writeJournalPath(repo: string): string {
-  return join(repo, ".praxis-jira", "write-journal.json");
+  return join(repo, ".flagridge-jira", "write-journal.json");
 }
 
 export function loadWriteJournal(repo: string): JiraWriteJournalEntry[] {

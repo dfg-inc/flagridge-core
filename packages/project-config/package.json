@@ -1,5 +1,5 @@
 {
-  "name": "@praxis/project-config",
+  "name": "@flagridge/project-config",
   "version": "0.1.0-alpha.49.3",
   "license": "Apache-2.0",
   "private": true,
@@ -18,7 +18,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@praxis/contracts": "*",
+    "@flagridge/contracts": "*",
     "yaml": "^2.9.0",
     "zod": "^3.25.76"
   },

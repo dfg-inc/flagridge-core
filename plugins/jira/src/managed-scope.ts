@@ -1,11 +1,11 @@
-import { requireMutationLease } from "@praxis/contracts";
+import { requireMutationLease } from "@flagridge/contracts";
 import type { JiraIssueLite, JiraProvider } from "./provider.js";
 import { findWriteOpByArtifact } from "./write-journal.js";
 
-export const ARTIFACT_PROP = "praxis.artifactId";
-export const SUPERSEDED_PROP = "praxis.superseded";
-export const SUPERSEDED_BY_PROP = "praxis.supersededBy";
-export const DUPLICATE_LABEL = "praxis-duplicate";
+export const ARTIFACT_PROP = "flagridge.artifactId";
+export const SUPERSEDED_PROP = "flagridge.superseded";
+export const SUPERSEDED_BY_PROP = "flagridge.supersededBy";
+export const DUPLICATE_LABEL = "flagridge-duplicate";
 
 const HISTORICAL_DUP =
   /\[DUPLICATE[^\]]*superseded by\s+([A-Z][A-Z0-9]+-\d+)/i;
@@ -40,13 +40,13 @@ export function isSupersededFlags(flags: IssueScopeFlags): boolean {
 export function flagsFromIssue(issue: JiraIssueLite): IssueScopeFlags {
   const props = issue.properties ?? {};
   const artifactId =
-    typeof props["praxis.artifactId"] === "string"
-      ? props["praxis.artifactId"]
+    typeof props["flagridge.artifactId"] === "string"
+      ? props["flagridge.artifactId"]
       : undefined;
-  const supersededRaw = props["praxis.superseded"];
+  const supersededRaw = props["flagridge.superseded"];
   const supersededByProp =
-    typeof props["praxis.supersededBy"] === "string"
-      ? props["praxis.supersededBy"]
+    typeof props["flagridge.supersededBy"] === "string"
+      ? props["flagridge.supersededBy"]
       : undefined;
   const historical = parseHistoricalSupersededBy(issue.summary);
   const supersededBy = supersededByProp || historical;
@@ -156,7 +156,7 @@ export async function markSuperseded(
           inlines: [
             {
               type: "text",
-              text: `Superseded by ${canonicalKey} due to Praxis duplicate-write recovery.`,
+              text: `Superseded by ${canonicalKey} due to Flagridge duplicate-write recovery.`,
             },
           ],
         },

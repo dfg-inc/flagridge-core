@@ -126,7 +126,7 @@ export async function mcpInitializeAndList(client, versionHint) {
   const init = await client.request("initialize", {
     protocolVersion: "2024-11-05",
     capabilities: {},
-    clientInfo: { name: "praxis-hosted-acceptance", version: versionHint || "0.0.0" },
+    clientInfo: { name: "flagridge-hosted-acceptance", version: versionHint || "0.0.0" },
   });
   if (init.error) throw new Error(`initialize failed: ${JSON.stringify(init.error)}`);
   client.notify("notifications/initialized", {});

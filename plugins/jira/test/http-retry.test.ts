@@ -27,7 +27,7 @@ function cfg(): JiraConfig {
 
 describe("jira transport retry", () => {
   it("retries a transient GET then succeeds", async () => {
-    process.env.PRAXIS_JIRA_RETRY_BACKOFF_MS = "0";
+    process.env.FLAGRIDGE_JIRA_RETRY_BACKOFF_MS = "0";
     const state = createMockJiraState();
     const inner = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
     const provider = createFixtureJiraProvider({ config: cfg(), fetchImpl: inner });
@@ -50,7 +50,7 @@ describe("jira transport retry", () => {
   });
 
   it("fails after bounded GET retries with contextual error", async () => {
-    process.env.PRAXIS_JIRA_RETRY_BACKOFF_MS = "0";
+    process.env.FLAGRIDGE_JIRA_RETRY_BACKOFF_MS = "0";
     const flaky: typeof fetch = async () => {
       const err = new Error("other side closed");
       (err as { code?: string }).code = "UND_ERR_SOCKET";
@@ -63,7 +63,7 @@ describe("jira transport retry", () => {
   });
 
   it("does not blindly retry POST createIssue", async () => {
-    process.env.PRAXIS_JIRA_RETRY_BACKOFF_MS = "0";
+    process.env.FLAGRIDGE_JIRA_RETRY_BACKOFF_MS = "0";
     const state = createMockJiraState();
     const inner = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
     let posts = 0;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Git Delivery acceptance. Temporary Git repos + mocked GitHub/GitLab APIs.
- * Does not touch praxis-test, live Jira, or real GitHub/GitLab.
+ * Does not touch flagridge-test, live Jira, or real GitHub/GitLab.
  */
 import {
   mkdirSync,
@@ -35,13 +35,13 @@ import {
   setRemoteUrl,
   validateGithubApiUrl,
   VCS_CODES,
-} from "@praxis/vcs";
-import { runApprovedForTest } from "@praxis/contracts";
+} from "@flagridge/vcs";
+import { runApprovedForTest } from "@flagridge/contracts";
 
 // Library-level acceptance of the delivery logic. Every repository write needs an approval lease, which only the test
-// harness may issue (PRAXIS_TEST_APPROVALS). The user-facing approval flow is accepted through the packed Runtime
-// (praxis-runtime: accept:git-delivery, accept:git-delivery-e2e, accept:approval-ux).
-process.env.PRAXIS_TEST_APPROVALS = "1";
+// harness may issue (FLAGRIDGE_TEST_APPROVALS). The user-facing approval flow is accepted through the packed Runtime
+// (flagridge-runtime: accept:git-delivery, accept:git-delivery-e2e, accept:approval-ux).
+process.env.FLAGRIDGE_TEST_APPROVALS = "1";
 await runApprovedForTest("git-delivery-acceptance", async () => {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -64,7 +64,7 @@ function git(repo, args) {
 }
 
 function tmpGit(identity = true) {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-gd-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-gd-"));
   git(repo, ["init", "-b", "master"]);
   if (identity) {
     git(repo, ["config", "user.name", "Dev"]);
@@ -101,14 +101,14 @@ function seedQa(repo, counter = "export function reset(){return 0}\n", test = "o
 }
 
 const built = spawnSync(
-  "npm run build -w @praxis/vcs -w @praxis/jira -w @praxis/cli",
+  "npm run build -w @flagridge/vcs -w @flagridge/jira -w @flagridge/cli",
   { cwd: root, shell: true, encoding: "utf8" },
 );
 if ((built.status ?? 1) !== 0) fail(`build failed\n${built.stderr || built.stdout}`);
 
-if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
+if (existsSync(join(homedir(), "flagridge-acceptance", "flagridge-test", ".git"))) {
   const before = spawnSync("git", ["status", "--porcelain"], {
-    cwd: join(homedir(), "praxis-acceptance", "praxis-test"),
+    cwd: join(homedir(), "flagridge-acceptance", "flagridge-test"),
     encoding: "utf8",
   });
   void before;
@@ -153,7 +153,7 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
   const preview = previewConnect({
     repo,
     workPackageId: WP,
-    remoteUrl: "git@github.com:hisagedru/praxis-acceptance-test.git",
+    remoteUrl: "git@github.com:hisagedru/flagridge-acceptance-test.git",
     providerKind: "github",
   });
   if (preview.provider !== "github" || preview.createsRemote !== true) fail("C SSH");
@@ -167,16 +167,16 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
   const preview = previewConnect({
     repo,
     workPackageId: WP,
-    remoteUrl: "https://github.com/hisagedru/praxis-acceptance-test.git",
+    remoteUrl: "https://github.com/hisagedru/flagridge-acceptance-test.git",
     providerKind: "github",
   });
-  if (preview.proposedIdentity !== "github.com/hisagedru/praxis-acceptance-test") fail("D HTTPS identity");
+  if (preview.proposedIdentity !== "github.com/hisagedru/flagridge-acceptance-test") fail("D HTTPS identity");
   proven.push("D HTTPS remote");
 }
 
 {
-  const https = "https://github.com/hisagedru/praxis-acceptance-test";
-  const ssh = "git@github.com:hisagedru/praxis-acceptance-test.git";
+  const https = "https://github.com/hisagedru/flagridge-acceptance-test";
+  const ssh = "git@github.com:hisagedru/flagridge-acceptance-test.git";
   const repo = tmpGit();
   git(repo, ["remote", "add", "origin", https]);
   const preview = previewConnect({ repo, workPackageId: WP, remoteUrl: ssh, providerKind: "github" });
@@ -240,10 +240,10 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
 }
 
 {
-  const dir = mkdtempSync(join(tmpdir(), "praxis-gd-nowrite-"));
+  const dir = mkdtempSync(join(tmpdir(), "flagridge-gd-nowrite-"));
   let failed = false;
   try {
-    setRemoteUrl(dir, "origin", "git@github.com:hisagedru/praxis-acceptance-test.git");
+    setRemoteUrl(dir, "origin", "git@github.com:hisagedru/flagridge-acceptance-test.git");
   } catch {
     failed = true;
   }
@@ -272,13 +272,13 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
 
 {
   const repo = tmpGit();
-  git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test.git"]);
+  git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test.git"]);
   const st = inspectGitStatus({ repo, workPackageId: WP });
   const empty = mergeGitStatusRemote(st, {
     provider: "github",
-    identity: "hisagedru/praxis-acceptance-test",
+    identity: "hisagedru/flagridge-acceptance-test",
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     defaultBranch: "main",
     empty: true,
     hasReadme: false,
@@ -292,7 +292,7 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
 
 {
   if (validateGithubApiUrl("https://api.github.com").ok !== true) fail("api.github.com invalid");
-  if (validateGithubApiUrl("git@github.com:hisagedru/praxis-acceptance-test.git").ok) fail("ssh accepted as API URL");
+  if (validateGithubApiUrl("git@github.com:hisagedru/flagridge-acceptance-test.git").ok) fail("ssh accepted as API URL");
   proven.push("GitHub API URL validation");
 }
 
@@ -327,8 +327,8 @@ if (existsSync(join(homedir(), "praxis-acceptance", "praxis-test", ".git"))) {
 const productRepo = tmpGit();
 seedQa(productRepo);
 writeFileSync(join(productRepo, "package.json"), "{}\n");
-mkdirSync(join(productRepo, ".praxis-quality"), { recursive: true });
-writeFileSync(join(productRepo, ".praxis-quality", "db.sqlite"), "x");
+mkdirSync(join(productRepo, ".flagridge-quality"), { recursive: true });
+writeFileSync(join(productRepo, ".flagridge-quality", "db.sqlite"), "x");
 writeFileSync(join(productRepo, ".npmrc"), "registry=https://example.invalid\n");
 const preview = await previewDelivery({
   repo: productRepo,
@@ -339,7 +339,7 @@ if (preview.jiraMutated !== false) fail("Y jira mutated on preview");
 if (!preview.qualityMatch) fail("K quality match");
 if (!preview.selectedFiles.includes("src/counter.js")) fail("I allowlist");
 if (!preview.warnings.some((w) => w.includes("package.json"))) fail("G/H dirty extras");
-if (preview.untracked.some((p) => p.includes(".praxis-quality")) && preview.selectedFiles.some((p) => p.includes(".praxis-quality"))) {
+if (preview.untracked.some((p) => p.includes(".flagridge-quality")) && preview.selectedFiles.some((p) => p.includes(".flagridge-quality"))) {
   fail("J sensitive staged");
 }
 proven.push("G dirty working tree");
@@ -408,7 +408,7 @@ proven.push("Y no unapproved Jira writes");
   const a = previewConnect({
     repo,
     workPackageId: WP,
-    remoteUrl: "https://github.com/hisagedru/praxis-acceptance-test.git",
+    remoteUrl: "https://github.com/hisagedru/flagridge-acceptance-test.git",
     providerKind: "github",
   });
   const b = previewConnect({
@@ -483,7 +483,7 @@ proven.push("V partial retry same commit");
   });
   const first = await provider.createMergeRequest({
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     sourceBranch: "feature/PRX-4-counter-reset",
     targetBranch: "master",
     title: "PRX-4",
@@ -491,7 +491,7 @@ proven.push("V partial retry same commit");
   });
   const second = await provider.createMergeRequest({
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     sourceBranch: "feature/PRX-4-counter-reset",
     targetBranch: "master",
     title: "PRX-4",
@@ -501,7 +501,7 @@ proven.push("V partial retry same commit");
   if (first.merged) fail("X github merged");
   const ci = await provider.pipelineStatus({
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     branch: "feature/PRX-4-counter-reset",
   });
   if (ci.ciStatus === "success") fail("T fabricated CI");
@@ -531,7 +531,7 @@ proven.push("V partial retry same commit");
   });
   const info = await p.inspectRepository({
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     host: "github.com",
   });
   if (!info.empty) fail("empty GitHub not detected");
@@ -542,7 +542,7 @@ void applyPublish;
 void applyMergeRequest;
 
 {
-  const consumer = join(homedir(), "praxis-acceptance", "praxis-test");
+  const consumer = join(homedir(), "flagridge-acceptance", "flagridge-test");
   if (existsSync(join(consumer, ".git"))) {
     const after = spawnSync("git", ["rev-parse", "HEAD"], { cwd: consumer, encoding: "utf8" });
     if ((after.stdout || "").trim() && after.status === 0) {
@@ -554,7 +554,7 @@ void applyMergeRequest;
 {
 if (!existsSync(join(root, "packages/mcp"))) {
   console.log(
-    JSON.stringify({ ok: true, skipped: "extracted-MCPB Git Delivery requires praxis-runtime" }, null, 2),
+    JSON.stringify({ ok: true, skipped: "extracted-MCPB Git Delivery requires flagridge-runtime" }, null, 2),
   );
   process.exit(0);
 }
@@ -564,22 +564,22 @@ const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
     "./official-mcp-client.mjs"
   );
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
-  spawnSync("npm run build -w @praxis/mcp", { cwd: root, shell: true, encoding: "utf8" });
+  spawnSync("npm run build -w @flagridge/mcp", { cwd: root, shell: true, encoding: "utf8" });
   const dist = await packClaudeExtension(version);
-  const mcpbPath = dist.mcpbPath ?? join(root, "dist", "claude-extensions", version, "praxis-runtime.mcpb");
-  const dest = mkdtempSync(join(tmpdir(), "praxis-gd-mcpb-"));
+  const mcpbPath = dist.mcpbPath ?? join(root, "dist", "claude-extensions", version, "flagridge-runtime.mcpb");
+  const dest = mkdtempSync(join(tmpdir(), "flagridge-gd-mcpb-"));
   const extracted = extractMcpbRuntime(mcpbPath, dest);
   const fixture = tmpGit();
   mkdirSync(join(fixture, "src"), { recursive: true });
   writeFileSync(join(fixture, "src/counter.js"), "export function reset(){return 0}\n");
-  git(fixture, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test"]);
+  git(fixture, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test"]);
   const session = await connectOfficialMcp({
     command: process.execPath,
     args: extracted.args,
     cwd: extracted.dest,
     env: {
       ...hostedCleanEnv(extracted.dest),
-      PRAXIS_SKIP_DOTENV: "1",
+      FLAGRIDGE_SKIP_DOTENV: "1",
       GIT_TERMINAL_PROMPT: "0",
       GIT_SSH_COMMAND: "false",
     },
@@ -590,7 +590,7 @@ const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
   try {
     const doctor = parseDoctorEnvelope(
       await session.client.callTool({
-        name: "praxis_doctor",
+        name: "flagridge_doctor",
         arguments: { repo: fixture },
       }),
     );
@@ -598,11 +598,11 @@ const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
     if (/github_pat_|ghp_[A-Za-z0-9]|ATATT3x/.test(doctorDump)) fail("MCPB doctor leaked a token");
     const preview = parseDoctorEnvelope(
       await session.client.callTool({
-        name: "praxis_developer_git_connect_preview",
+        name: "flagridge_developer_git_connect_preview",
         arguments: {
           workPackage: WP,
           repo: fixture,
-          remoteUrl: "git@github.com:hisagedru/praxis-acceptance-test.git",
+          remoteUrl: "git@github.com:hisagedru/flagridge-acceptance-test.git",
           provider: "github",
         },
       }),
@@ -611,11 +611,11 @@ const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
     const approved = preview.data.previewFingerprint;
     const applied = parseDoctorEnvelope(
       await session.client.callTool({
-        name: "praxis_developer_git_connect_apply",
+        name: "flagridge_developer_git_connect_apply",
         arguments: {
           workPackage: WP,
           repo: fixture,
-          remoteUrl: "git@github.com:hisagedru/praxis-acceptance-test.git",
+          remoteUrl: "git@github.com:hisagedru/flagridge-acceptance-test.git",
           provider: "github",
           confirmation: "YES",
           previewFingerprint: approved,
@@ -623,7 +623,7 @@ const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
       }),
     );
     const origin = spawnSync("git", ["remote", "get-url", "origin"], { cwd: fixture, encoding: "utf8" }).stdout.trim();
-    if (origin !== "git@github.com:hisagedru/praxis-acceptance-test.git") {
+    if (origin !== "git@github.com:hisagedru/flagridge-acceptance-test.git") {
       fail(`MCPB connect apply did not set SSH origin (${origin}) envelope=${JSON.stringify(applied)}`);
     }
     if (applied?.data?.previewFingerprint !== approved) fail("MCPB connect fingerprint drifted");

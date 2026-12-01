@@ -44,11 +44,11 @@ if (sourceSha !== tagSha) {
 
 const meta = {
   schemaVersion: 1,
-  product: "praxis-core",
+  product: "flagridge-core",
   version,
   tag,
   sourceSha,
-  repository: "https://github.com/dfg-inc/praxis-core",
+  repository: "https://github.com/dfg-inc/flagridge-core",
   artifact: {
     file: "vendor-checksums.json",
     path: checksumPath,
@@ -61,10 +61,10 @@ const meta = {
     productVersion: version,
     packageJsonVersion: pkg.version,
     engines: pkg.engines || {},
-    installModel: "npm vendor tarballs for Praxis Runtime and role plugins",
+    installModel: "npm vendor tarballs for Flagridge Runtime and role plugins",
     requires: [],
     notes:
-      "Nine @praxis/* tarballs plus vendor-checksums.json. Consumers pin these files; this release does not install a Claude Desktop extension.",
+      "Nine @flagridge/* tarballs plus vendor-checksums.json. Consumers pin these files; this release does not install a Claude Desktop extension.",
   },
   publishedAt: new Date().toISOString(),
 };

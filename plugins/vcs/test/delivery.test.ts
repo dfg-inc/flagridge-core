@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { runApprovedForTest } from "@praxis/contracts";
+import { runApprovedForTest } from "@flagridge/contracts";
 import {
   applyCommit as applyCommitRaw,
   applyConnect as applyConnectRaw,
@@ -38,23 +38,23 @@ import {
 const WP = "WP-20260914-002";
 
 function applyConnect(opts: Parameters<typeof applyConnectRaw>[0]) {
-  return runApprovedForTest("praxis_developer_git_connect_apply", () => applyConnectRaw(opts));
+  return runApprovedForTest("flagridge_developer_git_connect_apply", () => applyConnectRaw(opts));
 }
 
 function applyCommit(opts: Parameters<typeof applyCommitRaw>[0]) {
-  return runApprovedForTest("praxis_developer_git_commit", () => applyCommitRaw(opts));
+  return runApprovedForTest("flagridge_developer_git_commit", () => applyCommitRaw(opts));
 }
 
 function applyPublish(opts: Parameters<typeof applyPublishRaw>[0]) {
-  return runApprovedForTest("praxis_developer_git_publish", () => applyPublishRaw(opts));
+  return runApprovedForTest("flagridge_developer_git_publish", () => applyPublishRaw(opts));
 }
 
 function withDeliveryLease<T>(write: () => T): T {
-  return runApprovedForTest("praxis_developer_git_merge_request", write);
+  return runApprovedForTest("flagridge_developer_git_merge_request", write);
 }
 
 function applyMergeRequest(opts: Parameters<typeof applyMergeRequestRaw>[0]) {
-  return runApprovedForTest("praxis_developer_git_merge_request", () => applyMergeRequestRaw(opts));
+  return runApprovedForTest("flagridge_developer_git_merge_request", () => applyMergeRequestRaw(opts));
 }
 
 function sha(text: string) {
@@ -72,7 +72,7 @@ function git(repo: string, args: string[], env?: NodeJS.ProcessEnv) {
 }
 
 function tmpRepo(opts?: { identity?: boolean }) {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-vcs-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-vcs-"));
   git(repo, ["init", "-b", "master"]);
   if (opts?.identity !== false) {
     git(repo, ["config", "user.name", "Dev"]);
@@ -113,14 +113,14 @@ function seedProduct(repo: string, counter = "export function reset(){return 0}\
 
 describe("git url", () => {
   it("redacts HTTPS credentials and infers GitHub", () => {
-    const p = parseRemoteUrl("https://user:ghp_secretsecret@github.com/hisagedru/praxis-acceptance-test.git");
+    const p = parseRemoteUrl("https://user:ghp_secretsecret@github.com/hisagedru/flagridge-acceptance-test.git");
     expect(p.inferredProvider).toBe("github");
-    expect(p.identity).toBe("github.com/hisagedru/praxis-acceptance-test");
+    expect(p.identity).toBe("github.com/hisagedru/flagridge-acceptance-test");
     expect(redactRemoteUrl(p.raw)).not.toMatch(/ghp_/);
     expect(p.displayUrl).not.toMatch(/secret/);
   });
 
-  it("parses SSH GitLab self-managed without guessing Praxis hosts", () => {
+  it("parses SSH GitLab self-managed without guessing Flagridge hosts", () => {
     const p = parseRemoteUrl("git@gitlab.example.com:group/project.git");
     expect(p.protocol).toBe("ssh");
     expect(p.inferredProvider).toBe("gitlab");
@@ -134,10 +134,10 @@ describe("staging policy", () => {
       allowlist: ["src/counter.js"],
       staged: [],
       unstaged: ["package.json"],
-      untracked: [".praxis-quality/quality.sqlite", ".npmrc", ".project", "design/x.md"],
+      untracked: [".flagridge-quality/quality.sqlite", ".npmrc", ".project", "design/x.md"],
     });
     expect(plan.selected).toEqual(["src/counter.js"]);
-    expect(plan.rejected.some((r) => r.reason === "sensitive" && r.path.includes(".praxis-quality"))).toBe(true);
+    expect(plan.rejected.some((r) => r.reason === "sensitive" && r.path.includes(".flagridge-quality"))).toBe(true);
     expect(plan.rejected.some((r) => r.path === ".npmrc")).toBe(true);
     expect(plan.rejected.some((r) => r.reason === "opt-in-required")).toBe(true);
   });
@@ -156,7 +156,7 @@ describe("git status / connect", () => {
   });
 
   it("requires identity when local and global name/email are unset", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-vcs-noid-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-vcs-noid-"));
     const emptyCfg = join(repo, "empty.gitconfig");
     writeFileSync(emptyCfg, "");
     const prevGlobal = process.env.GIT_CONFIG_GLOBAL;
@@ -184,7 +184,7 @@ describe("git status / connect", () => {
     const preview = previewConnect({
       repo,
       workPackageId: WP,
-      remoteUrl: "https://github.com/hisagedru/praxis-acceptance-test.git",
+      remoteUrl: "https://github.com/hisagedru/flagridge-acceptance-test.git",
       providerKind: "github",
     });
     expect(preview.createsRemote).toBe(true);
@@ -194,9 +194,9 @@ describe("git status / connect", () => {
 
   it("updates origin HTTPS to SSH for the same repository identity", () => {
     const repo = tmpRepo();
-    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test"]);
-    const https = "https://github.com/hisagedru/praxis-acceptance-test";
-    const ssh = "git@github.com:hisagedru/praxis-acceptance-test.git";
+    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test"]);
+    const https = "https://github.com/hisagedru/flagridge-acceptance-test";
+    const ssh = "git@github.com:hisagedru/flagridge-acceptance-test.git";
     expect(parseRemoteUrl(https).identity).toBe(parseRemoteUrl(ssh).identity);
     expect(exactRemoteUrlsEqual(https, ssh)).toBe(false);
     const preview = previewConnect({
@@ -228,8 +228,8 @@ describe("git status / connect", () => {
 
   it("updates origin SSH to HTTPS for the same repository identity", () => {
     const repo = tmpRepo();
-    git(repo, ["remote", "add", "origin", "git@github.com:hisagedru/praxis-acceptance-test.git"]);
-    const https = "https://github.com/hisagedru/praxis-acceptance-test.git";
+    git(repo, ["remote", "add", "origin", "git@github.com:hisagedru/flagridge-acceptance-test.git"]);
+    const https = "https://github.com/hisagedru/flagridge-acceptance-test.git";
     const preview = previewConnect({
       repo,
       workPackageId: WP,
@@ -251,7 +251,7 @@ describe("git status / connect", () => {
 
   it("does not rewrite the same exact URL", () => {
     const repo = tmpRepo();
-    const url = "https://github.com/hisagedru/praxis-acceptance-test.git";
+    const url = "https://github.com/hisagedru/flagridge-acceptance-test.git";
     git(repo, ["remote", "add", "origin", url]);
     const preview = previewConnect({
       repo,
@@ -276,7 +276,7 @@ describe("git status / connect", () => {
 
   it("updates origin when the repository identity changes", () => {
     const repo = tmpRepo();
-    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test.git"]);
+    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test.git"]);
     const next = "https://github.com/example/other.git";
     const preview = previewConnect({
       repo,
@@ -299,7 +299,7 @@ describe("git status / connect", () => {
 
   it("keeps the approved connect fingerprint after a first remote add", () => {
     const repo = tmpRepo();
-    const url = "https://github.com/hisagedru/praxis-acceptance-test.git";
+    const url = "https://github.com/hisagedru/flagridge-acceptance-test.git";
     const preview = previewConnect({
       repo,
       workPackageId: WP,
@@ -329,8 +329,8 @@ describe("git status / connect", () => {
   });
 
   it("reports git remote set-url failure without claiming wrote", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-vcs-nowrite-"));
-    expect(() => setRemoteUrl(dir, "origin", "git@github.com:hisagedru/praxis-acceptance-test.git")).toThrow(
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-vcs-nowrite-"));
+    expect(() => setRemoteUrl(dir, "origin", "git@github.com:hisagedru/flagridge-acceptance-test.git")).toThrow(
       /not authorized/,
     );
   });
@@ -339,8 +339,8 @@ describe("git status / connect", () => {
     "fails accurately when git remote set-url cannot write",
     () => {
       const repo = tmpRepo();
-      git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test.git"]);
-      const next = "git@github.com:hisagedru/praxis-acceptance-test.git";
+      git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test.git"]);
+      const next = "git@github.com:hisagedru/flagridge-acceptance-test.git";
       const preview = previewConnect({
         repo,
         workPackageId: WP,
@@ -395,15 +395,15 @@ describe("git status / connect", () => {
 
   it("aggregates GitHub API empty=true onto remoteEmpty and baselineRequired", () => {
     const repo = tmpRepo();
-    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test.git"]);
+    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test.git"]);
     const status = inspectGitStatus({ repo, workPackageId: WP });
     expect(status.remoteEmpty).toBeNull();
     expect(status.baselineRequired).toBeNull();
     const merged = mergeGitStatusRemote(status, {
       provider: "github",
-      identity: "hisagedru/praxis-acceptance-test",
+      identity: "hisagedru/flagridge-acceptance-test",
       owner: "hisagedru",
-      repo: "praxis-acceptance-test",
+      repo: "flagridge-acceptance-test",
       defaultBranch: "main",
       empty: true,
       hasReadme: false,
@@ -415,7 +415,7 @@ describe("git status / connect", () => {
 
   it("does not turn unknown emptiness into false when the API is unavailable", () => {
     const repo = tmpRepo();
-    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/praxis-acceptance-test.git"]);
+    git(repo, ["remote", "add", "origin", "https://github.com/hisagedru/flagridge-acceptance-test.git"]);
     const status = inspectGitStatus({ repo, workPackageId: WP });
     const merged = mergeGitStatusRemote(status, {
       remoteConfigured: true,
@@ -433,9 +433,9 @@ describe("GitHub API URL", () => {
     expect(validateGithubApiUrl("https://api.github.com").ok).toBe(true);
     expect(validateGithubApiUrl("https://api.github.com/").ok).toBe(true);
     expect(validateGithubApiUrl(undefined).ok).toBe(true);
-    expect(validateGithubApiUrl("git@github.com:hisagedru/praxis-acceptance-test.git").ok).toBe(false);
-    expect(validateGithubApiUrl("git@github.com:hisagedru/praxis-acceptance-test.git").issue).toBe("git-ssh-remote");
-    expect(validateGithubApiUrl("https://github.com/hisagedru/praxis-acceptance-test.git").ok).toBe(false);
+    expect(validateGithubApiUrl("git@github.com:hisagedru/flagridge-acceptance-test.git").ok).toBe(false);
+    expect(validateGithubApiUrl("git@github.com:hisagedru/flagridge-acceptance-test.git").issue).toBe("git-ssh-remote");
+    expect(validateGithubApiUrl("https://github.com/hisagedru/flagridge-acceptance-test.git").ok).toBe(false);
     expect(validateGithubApiUrl("https://ghe.example.com/api/v3").ok).toBe(true);
   });
 });
@@ -446,8 +446,8 @@ describe("delivery preview and commit", () => {
     const counter = "export function reset(){return 0}\n";
     const test = "ok\n";
     seedProduct(repo, counter, test);
-    mkdirSync(join(repo, ".praxis-quality"), { recursive: true });
-    writeFileSync(join(repo, ".praxis-quality", "x.sqlite"), "db");
+    mkdirSync(join(repo, ".flagridge-quality"), { recursive: true });
+    writeFileSync(join(repo, ".flagridge-quality", "x.sqlite"), "db");
     writeFileSync(join(repo, "package.json"), "{}\n");
     const preview = await previewDelivery({
       repo,
@@ -472,7 +472,7 @@ describe("delivery preview and commit", () => {
     }).stdout;
     expect(files).toContain("src/counter.js");
     expect(files).not.toContain("package.json");
-    expect(files).not.toContain(".praxis-quality");
+    expect(files).not.toContain(".flagridge-quality");
   });
 
   it("blocks when snapshot hashes no longer match", async () => {
@@ -535,7 +535,7 @@ describe("GitHub and GitLab mocked APIs", () => {
     const { first, second } = await withDeliveryLease(async () => {
       const created = await provider.createMergeRequest({
         owner: "hisagedru",
-        repo: "praxis-acceptance-test",
+        repo: "flagridge-acceptance-test",
         sourceBranch: "feature/PRX-4-counter-reset",
         targetBranch: "master",
         title: "PRX-4",
@@ -543,7 +543,7 @@ describe("GitHub and GitLab mocked APIs", () => {
       });
       const again = await provider.createMergeRequest({
         owner: "hisagedru",
-        repo: "praxis-acceptance-test",
+        repo: "flagridge-acceptance-test",
         sourceBranch: "feature/PRX-4-counter-reset",
         targetBranch: "master",
         title: "PRX-4",
@@ -556,7 +556,7 @@ describe("GitHub and GitLab mocked APIs", () => {
     expect(first.merged).toBe(false);
     const ci = await provider.pipelineStatus({
       owner: "hisagedru",
-      repo: "praxis-acceptance-test",
+      repo: "flagridge-acceptance-test",
       branch: "feature/PRX-4-counter-reset",
     });
     expect(ci.ciStatus).toBe("not_started");
@@ -567,7 +567,7 @@ describe("GitHub and GitLab mocked APIs", () => {
     });
     const info = await emptyProvider.inspectRepository({
       owner: "hisagedru",
-      repo: "praxis-acceptance-test",
+      repo: "flagridge-acceptance-test",
       host: "github.com",
     });
     expect(info.empty).toBe(true);
@@ -593,13 +593,13 @@ describe("GitHub and GitLab mocked APIs", () => {
 
 describe("baseline master → main and feature PR", () => {
   function emptyBare() {
-    const bare = mkdtempSync(join(tmpdir(), "praxis-bare-"));
+    const bare = mkdtempSync(join(tmpdir(), "flagridge-bare-"));
     git(bare, ["init", "--bare"]);
     return bare;
   }
 
   function attachGithubishRemote(repo: string, bare: string) {
-    const ssh = "git@github.com:hisagedru/praxis-acceptance-test.git";
+    const ssh = "git@github.com:hisagedru/flagridge-acceptance-test.git";
     git(repo, ["remote", "add", "origin", ssh]);
     git(repo, ["config", `url.${bare}.insteadOf`, ssh]);
   }

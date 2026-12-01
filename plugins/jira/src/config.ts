@@ -1,4 +1,4 @@
-import { assertCredentialSource } from "@praxis/contracts";
+import { assertCredentialSource } from "@flagridge/contracts";
 
 export type JiraMode = "cloud" | "datacenter" | "auto";
 
@@ -64,7 +64,7 @@ export function patSupportedForVersion(version: string): {
       version,
       guidance:
         `Jira ${version} does not support personal access tokens (need ${JIRA_PAT_MIN_VERSION}+). ` +
-        "Configure an application link with OAuth / incoming authentication signed by a consumer key instead of PRAXIS_JIRA_TOKEN PAT.",
+        "Configure an application link with OAuth / incoming authentication signed by a consumer key instead of FLAGRIDGE_JIRA_TOKEN PAT.",
     };
   }
   return { supported: true, version };
@@ -81,7 +81,7 @@ function readTransitions(env: NodeJS.ProcessEnv): Record<string, string> {
   ] as const;
   const out: Record<string, string> = {};
   for (const k of keys) {
-    const v = env[`PRAXIS_JIRA_TRANSITION_${k}`];
+    const v = env[`FLAGRIDGE_JIRA_TRANSITION_${k}`];
     if (v) out[k.toLowerCase().replace(/_/g, "-")] = v;
   }
   return out;
@@ -91,7 +91,7 @@ export function detectJiraMode(
   env: NodeJS.ProcessEnv,
   baseUrl: string,
 ): "cloud" | "datacenter" {
-  const raw = (env.PRAXIS_JIRA_MODE ?? "").trim().toLowerCase();
+  const raw = (env.FLAGRIDGE_JIRA_MODE ?? "").trim().toLowerCase();
   const host = (() => {
     try {
       return new URL(baseUrl).hostname;
@@ -107,12 +107,12 @@ export function detectJiraMode(
     if (looksCloud) return "cloud";
     if (host) return "datacenter";
     throw new Error(
-      "PRAXIS_JIRA_MODE=auto could not detect Cloud vs Data Center. Set PRAXIS_JIRA_MODE=cloud or datacenter explicitly.",
+      "FLAGRIDGE_JIRA_MODE=auto could not detect Cloud vs Data Center. Set FLAGRIDGE_JIRA_MODE=cloud or datacenter explicitly.",
     );
   }
   if (raw && raw !== "") {
     throw new Error(
-      `Unknown PRAXIS_JIRA_MODE=${raw}. Use cloud, datacenter, or auto.`,
+      `Unknown FLAGRIDGE_JIRA_MODE=${raw}. Use cloud, datacenter, or auto.`,
     );
   }
   return looksCloud ? "cloud" : "datacenter";
@@ -127,13 +127,13 @@ export function loadJiraConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): JiraConfig {
   assertCredentialSource("jira");
-  const baseUrl = (env.PRAXIS_JIRA_BASE_URL ?? "").replace(/\/$/, "");
-  const token = env.PRAXIS_JIRA_TOKEN ?? "";
-  const projectKey = env.PRAXIS_JIRA_PROJECT_KEY ?? "";
+  const baseUrl = (env.FLAGRIDGE_JIRA_BASE_URL ?? "").replace(/\/$/, "");
+  const token = env.FLAGRIDGE_JIRA_TOKEN ?? "";
+  const projectKey = env.FLAGRIDGE_JIRA_PROJECT_KEY ?? "";
   const missing = [
-    !baseUrl ? "PRAXIS_JIRA_BASE_URL" : null,
-    !token ? "PRAXIS_JIRA_TOKEN" : null,
-    !projectKey ? "PRAXIS_JIRA_PROJECT_KEY" : null,
+    !baseUrl ? "FLAGRIDGE_JIRA_BASE_URL" : null,
+    !token ? "FLAGRIDGE_JIRA_TOKEN" : null,
+    !projectKey ? "FLAGRIDGE_JIRA_PROJECT_KEY" : null,
   ].filter(Boolean);
   if (missing.length) {
     throw new Error(`Missing ${missing.join(", ")}`);
@@ -142,45 +142,45 @@ export function loadJiraConfig(
   try {
     parsed = new URL(baseUrl);
   } catch {
-    throw new Error(`malformed PRAXIS_JIRA_BASE_URL: ${baseUrl}`);
+    throw new Error(`malformed FLAGRIDGE_JIRA_BASE_URL: ${baseUrl}`);
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error(`PRAXIS_JIRA_BASE_URL must be http(s): ${baseUrl}`);
+    throw new Error(`FLAGRIDGE_JIRA_BASE_URL must be http(s): ${baseUrl}`);
   }
 
   const mode = detectJiraMode(env, baseUrl);
-  const email = env.PRAXIS_JIRA_EMAIL ?? "";
+  const email = env.FLAGRIDGE_JIRA_EMAIL ?? "";
   if (mode === "cloud" && !email) {
     throw new Error(
-      "PRAXIS_JIRA_EMAIL is required for Cloud (email + API token). OAuth 2.0/3LO is reserved (PRAXIS_JIRA_AUTH=oauth is not implemented).",
+      "FLAGRIDGE_JIRA_EMAIL is required for Cloud (email + API token). OAuth 2.0/3LO is reserved (FLAGRIDGE_JIRA_AUTH=oauth is not implemented).",
     );
   }
-  if (env.PRAXIS_JIRA_AUTH === "oauth") {
+  if (env.FLAGRIDGE_JIRA_AUTH === "oauth") {
     throw new Error(
-      "PRAXIS_JIRA_AUTH=oauth is a reserved provider hook (OAuth 2.0/3LO) and is not implemented yet.",
+      "FLAGRIDGE_JIRA_AUTH=oauth is a reserved provider hook (OAuth 2.0/3LO) and is not implemented yet.",
     );
   }
 
-  const maxHours = Number(env.PRAXIS_WORK_PACKAGE_MAX_HOURS ?? "16");
+  const maxHours = Number(env.FLAGRIDGE_WORK_PACKAGE_MAX_HOURS ?? "16");
   return {
     mode,
     baseUrl,
     token,
     projectKey,
     email: email || undefined,
-    cloudId: env.PRAXIS_JIRA_CLOUD_ID,
+    cloudId: env.FLAGRIDGE_JIRA_CLOUD_ID,
     authMode: mode === "cloud" ? "cloud-basic" : "pat",
-    architectEstimateFieldId: env.PRAXIS_JIRA_ARCHITECT_ESTIMATE_FIELD,
-    epicType: env.PRAXIS_JIRA_EPIC_TYPE ?? "Epic",
-    storyType: env.PRAXIS_JIRA_STORY_TYPE ?? "Story",
-    taskType: env.PRAXIS_JIRA_TASK_TYPE ?? "Task",
-    bugType: env.PRAXIS_JIRA_BUG_TYPE ?? "Bug",
-    workPackageType: env.PRAXIS_JIRA_WORK_PACKAGE_TYPE ?? "",
-    epicTypeId: env.PRAXIS_JIRA_EPIC_TYPE_ID || undefined,
-    storyTypeId: env.PRAXIS_JIRA_STORY_TYPE_ID || undefined,
-    taskTypeId: env.PRAXIS_JIRA_TASK_TYPE_ID || undefined,
-    bugTypeId: env.PRAXIS_JIRA_BUG_TYPE_ID || undefined,
-    storyPointsField: env.PRAXIS_JIRA_STORY_POINTS_FIELD,
+    architectEstimateFieldId: env.FLAGRIDGE_JIRA_ARCHITECT_ESTIMATE_FIELD,
+    epicType: env.FLAGRIDGE_JIRA_EPIC_TYPE ?? "Epic",
+    storyType: env.FLAGRIDGE_JIRA_STORY_TYPE ?? "Story",
+    taskType: env.FLAGRIDGE_JIRA_TASK_TYPE ?? "Task",
+    bugType: env.FLAGRIDGE_JIRA_BUG_TYPE ?? "Bug",
+    workPackageType: env.FLAGRIDGE_JIRA_WORK_PACKAGE_TYPE ?? "",
+    epicTypeId: env.FLAGRIDGE_JIRA_EPIC_TYPE_ID || undefined,
+    storyTypeId: env.FLAGRIDGE_JIRA_STORY_TYPE_ID || undefined,
+    taskTypeId: env.FLAGRIDGE_JIRA_TASK_TYPE_ID || undefined,
+    bugTypeId: env.FLAGRIDGE_JIRA_BUG_TYPE_ID || undefined,
+    storyPointsField: env.FLAGRIDGE_JIRA_STORY_POINTS_FIELD,
     transitions: readTransitions(env),
     workPackageMaxHours: Number.isFinite(maxHours) ? maxHours : 16,
   };

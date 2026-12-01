@@ -2,11 +2,11 @@
 
 ## Current mechanism (default): tracked `vendor/*.tgz`
 
-Consumers (`praxis-runtime`, role plugins, Marketplace) pin Core packages as **exact** `file:vendor/<name>-<version>.tgz` entries in `package.json`, with matching files committed under `vendor/` and a `vendor/manifest.json`.
+Consumers (`flagridge-runtime`, role plugins, Marketplace) pin Core packages as **exact** `file:vendor/<name>-<version>.tgz` entries in `package.json`, with matching files committed under `vendor/` and a `vendor/manifest.json`.
 
 Properties:
 
-- No dependency on Praxis-mono or absolute Mac paths
+- No dependency on Flagridge-mono or absolute Mac paths
 - Clean-clone build works with `npm ci`
 - Versions are explicit and reviewable in git
 - Updating Core is **manual**: pack in Core → copy tgzs → refresh lockfile → `npm run verify` in the consumer
@@ -14,7 +14,7 @@ Properties:
 
 ### Update procedure (consumer)
 
-1. In `praxis-core`: `npm ci && npm run verify && npm run pack:vendor`
+1. In `flagridge-core`: `npm ci && npm run verify && npm run pack:vendor`
 2. Copy new `dist/vendor/<version>/*.tgz` into the consumer `vendor/`
 3. Update `package.json` `file:vendor/...` pins and `vendor/manifest.json`
 4. `npm install` to refresh `package-lock.json`
@@ -37,7 +37,7 @@ Release the affected repository on GitLab first (`v<its version>`), then publish
 
 ## Optional future: public npm / GitHub Packages
 
-A registry-based `@praxis/*` install path may be added later. **Do not remove tracked vendor tgzs** until every consumer has a registry-based install path verified in CI.
+A registry-based `@flagridge/*` install path may be added later. **Do not remove tracked vendor tgzs** until every consumer has a registry-based install path verified in CI.
 
 ## What not to do
 

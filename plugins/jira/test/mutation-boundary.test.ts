@@ -31,7 +31,7 @@ describe("direct Jira mutations", () => {
     const fetchImpl = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
     const provider = createFixtureJiraProvider({ config: cfg(), fetchImpl });
     const issue = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-boundary-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-boundary-"));
     const before = JSON.stringify(state.issues.get(issue.key));
     await expect(claimWorkPackage({
       provider,

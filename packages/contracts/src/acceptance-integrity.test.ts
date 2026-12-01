@@ -402,17 +402,17 @@ describe("a 0.1.0-alpha.49.2 work item: its acceptances read unverified, and the
     const w = legacy();
     const s = read(w.state, w.ledger);
     expect(integritySummary(s).integrity.unverified).toBeGreaterThan(5);
-    expect(nextStep(s).blockers.join(" ")).toMatch(/not backed by a Praxis decision record/);
+    expect(nextStep(s).blockers.join(" ")).toMatch(/not backed by a Flagridge decision record/);
     const html = renderReview(s, "requirements");
     expect(html).toMatch(/data-initial-status="pending"/);
     expect(html).not.toMatch(/data-initial-status="accepted"/);
-    expect(html).toMatch(/not backed by a Praxis decision record on this computer/);
+    expect(html).toMatch(/not backed by a Flagridge decision record on this computer/);
   });
 
   it("accept-all shows every criterion in full in the dialog, records one ledger entry per criterion with one batch id, and the gates open", () => {
     let w = legacy();
     const s = read(w.state, w.ledger);
-    const submission = { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: fingerprintFor(s, "requirements"), baseStamp: reviewStamp(s, "requirements"), baseState: workStateStamp(s), requirements: { requirements: [], acceptAll: true } };
+    const submission = { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: s.workItem.id, baseFingerprint: fingerprintFor(s, "requirements"), baseStamp: reviewStamp(s, "requirements"), baseState: workStateStamp(s), requirements: { requirements: [], acceptAll: true } };
     const plan = submissionToCommands(s, submission);
     expect(plan.conflicts).toEqual([]);
     expect(plan.details.join("\n")).toContain("REQ-ORD-001-AC-01 (REQ-ORD-001, revision 1): 'The list shows all orders'");

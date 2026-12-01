@@ -498,13 +498,13 @@ export type {
 } from "./workflow.js";
 
 export {
-  PraxisRoleSchema,
-  PraxisRichTextDocumentSchema,
+  FlagridgeRoleSchema,
+  FlagridgeRichTextDocumentSchema,
   EpicLifecycleSchema,
   TicketLifecycleSchema,
   WorkPackageLifecycleSchema,
   WorkPackageClaimSchema,
-  PraxisWorkPackageSchema,
+  FlagridgeWorkPackageSchema,
   JiraBaHandoffSchema,
   JiraBaProposalSchema,
   JiraWriteJournalEntrySchema,
@@ -513,15 +513,15 @@ export {
   QualityWpReportSchema,
 } from "./jira-orchestration.js";
 export type {
-  PraxisRole,
+  FlagridgeRole,
   RichTextInline,
   RichTextBlock,
-  PraxisRichTextDocument,
+  FlagridgeRichTextDocument,
   EpicLifecycle,
   TicketLifecycle,
   WorkPackageLifecycle,
   WorkPackageClaim,
-  PraxisWorkPackage,
+  FlagridgeWorkPackage,
   JiraBaHandoff,
   JiraBaProposal,
   JiraBaProposalStory,

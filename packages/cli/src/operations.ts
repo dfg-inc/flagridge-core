@@ -6,8 +6,8 @@ import {
   inferProjectConfig,
   loadProjectConfig,
   writeProjectConfig,
-} from "@praxis/project-config";
-import { createJiraProvider, loadJiraConfig, type JiraProvider, parseJiraTransitions } from "@praxis/jira";
+} from "@flagridge/project-config";
+import { createJiraProvider, loadJiraConfig, type JiraProvider, parseJiraTransitions } from "@flagridge/jira";
 import {
   architectPlanEpic,
   baAnalyzeEpic,
@@ -34,10 +34,10 @@ import {
   type QualityApplyResult,
   type QualityLifecycleSnapshot,
   type QualityCommentReadback,
-} from "@praxis/jira/workflow";
+} from "@flagridge/jira/workflow";
 import { resolveWorkPackageRef, type ResolvedIdentifier } from "./identity.js";
 import { approvalDiagnostics, classifyDotenvRefusal, credentialExposure, doctorNextSteps, providerDiagnostics, type DotenvRefusal } from "./diagnostics.js";
-import { VcsError, githubTokenFlags, gitlabTokenFlags, type GitDeliveryJournal, type GitWriteFields } from "@praxis/vcs";
+import { VcsError, githubTokenFlags, gitlabTokenFlags, type GitDeliveryJournal, type GitWriteFields } from "@flagridge/vcs";
 import {
   ApprovalError,
   CredentialSourceError,
@@ -54,7 +54,7 @@ import {
   WorkflowError,
   type ApprovalOperation,
   type GitDescribed,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 import {
   gitCommitData,
   gitConnectApplyData,
@@ -78,7 +78,7 @@ export const OP_CODES = {
   EXTERNAL_SERVICE_ERROR: "EXTERNAL_SERVICE_ERROR",
   CONFLICT: "CONFLICT",
   LOCAL_RUNTIME_UNAVAILABLE: "LOCAL_RUNTIME_UNAVAILABLE",
-  PRAXIS_RUNTIME_UNAVAILABLE: "PRAXIS_RUNTIME_UNAVAILABLE",
+  FLAGRIDGE_RUNTIME_UNAVAILABLE: "FLAGRIDGE_RUNTIME_UNAVAILABLE",
   VALIDATION_FAILED: "VALIDATION_FAILED",
   REPOSITORY_UNAVAILABLE: "REPOSITORY_UNAVAILABLE",
   JIRA_CONFIG_UNAVAILABLE: "JIRA_CONFIG_UNAVAILABLE",
@@ -173,7 +173,7 @@ export type OpCode = (typeof OP_CODES)[keyof typeof OP_CODES];
 
 export const PREVIEW_DEADLINE_MS = 15_000;
 
-export class PraxisOpError extends Error {
+export class FlagridgeOpError extends Error {
   readonly code: OpCode;
   readonly stage?: string;
   readonly durationMs?: number;
@@ -184,7 +184,7 @@ export class PraxisOpError extends Error {
     extra?: { stage?: string; durationMs?: number; details?: Record<string, unknown> },
   ) {
     super(message);
-    this.name = "PraxisOpError";
+    this.name = "FlagridgeOpError";
     this.code = code;
     this.stage = extra?.stage;
     this.durationMs = extra?.durationMs;
@@ -196,12 +196,12 @@ export function previewFingerprint(plan: unknown): string {
   return `sha256:${createHash("sha256").update(JSON.stringify(plan ?? null)).digest("hex")}`;
 }
 
-/** Shapes of a credential (`PRAXIS_JIRA_TOKEN=...`, an Authorization header), then every value this process holds (contracts secret-redaction.ts). */
+/** Shapes of a credential (`FLAGRIDGE_JIRA_TOKEN=...`, an Authorization header), then every value this process holds (contracts secret-redaction.ts). */
 export function redact(text: string): string {
   return redactCredentials(text)
-    .replace(/PRAXIS_JIRA_TOKEN=\S+/g, "PRAXIS_JIRA_TOKEN=<redacted>")
-    .replace(/PRAXIS_GITHUB_TOKEN=\S+/g, "PRAXIS_GITHUB_TOKEN=<redacted>")
-    .replace(/PRAXIS_GITLAB_TOKEN=\S+/g, "PRAXIS_GITLAB_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_JIRA_TOKEN=\S+/g, "FLAGRIDGE_JIRA_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_GITHUB_TOKEN=\S+/g, "FLAGRIDGE_GITHUB_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_GITLAB_TOKEN=\S+/g, "FLAGRIDGE_GITLAB_TOKEN=<redacted>")
     .replace(/Authorization:\s*\S+/gi, "Authorization=<redacted>")
     .replace(/Bearer\s+\S+/g, "Bearer <redacted>");
 }
@@ -230,7 +230,7 @@ export type OpContext = {
   gitPublishMode?: "baseline" | "branch";
   providerKind?: "github" | "gitlab";
   vcsFetchImpl?: typeof fetch;
-  vcsProvider?: import("@praxis/vcs").VcsProvider;
+  vcsProvider?: import("@flagridge/vcs").VcsProvider;
   /** Jira instance, when the caller knows it. */
   instanceId?: string;
 };
@@ -240,12 +240,12 @@ const HOST_PLACEHOLDER_RE = /^\$\{[^}]*\}$/;
 /**
  * Claude Desktop passes optional extension settings left blank as the literal
  * `${user_config.<field>}` template. Such a value is unset, not configured.
- * Removes whole-value placeholders from PRAXIS_* keys and returns key names only.
+ * Removes whole-value placeholders from FLAGRIDGE_* keys and returns key names only.
  */
 export function scrubUnexpandedPlaceholders(env: NodeJS.ProcessEnv = process.env): string[] {
   const removed: string[] = [];
   for (const key of Object.keys(env)) {
-    if (!key.startsWith("PRAXIS_")) continue;
+    if (!key.startsWith("FLAGRIDGE_")) continue;
     const value = env[key];
     if (value !== undefined && HOST_PLACEHOLDER_RE.test(value.trim())) {
       delete env[key];
@@ -258,30 +258,30 @@ export function scrubUnexpandedPlaceholders(env: NodeJS.ProcessEnv = process.env
 let hostPlaceholdersIgnored: string[] = [];
 
 /**
- * What a repository file may configure: an explicit allowlist, not "everything with a PRAXIS_ prefix". Repository files are
+ * What a repository file may configure: an explicit allowlist, not "everything with a FLAGRIDGE_ prefix". Repository files are
  * writable by the agent, so they must never supply anything that decides how an action is approved, where credentials go,
- * which program runs, or where Praxis keeps its journal. Those come only from the operator's real environment (the extension
+ * which program runs, or where Flagridge keeps its journal. Those come only from the operator's real environment (the extension
  * settings or the shell). Allowed here: Jira issue-type and field names for this project, the project key, the Git provider
  * choice and the work-package time box: non-secret naming that is legitimately per-project and cannot redirect a request,
  * carry a credential, run code or relax an approval.
  */
 const DOTENV_ALLOWED_KEYS = new Set([
-  "PRAXIS_JIRA_PROJECT_KEY",
-  "PRAXIS_JIRA_EPIC_TYPE",
-  "PRAXIS_JIRA_EPIC_TYPE_ID",
-  "PRAXIS_JIRA_STORY_TYPE",
-  "PRAXIS_JIRA_STORY_TYPE_ID",
-  "PRAXIS_JIRA_TASK_TYPE",
-  "PRAXIS_JIRA_TASK_TYPE_ID",
-  "PRAXIS_JIRA_BUG_TYPE",
-  "PRAXIS_JIRA_BUG_TYPE_ID",
-  "PRAXIS_JIRA_WORK_PACKAGE_TYPE",
-  "PRAXIS_JIRA_STORY_POINTS_FIELD",
-  "PRAXIS_JIRA_ARCHITECT_ESTIMATE_FIELD",
-  "PRAXIS_GIT_PROVIDER",
-  "PRAXIS_WORK_PACKAGE_MAX_HOURS",
+  "FLAGRIDGE_JIRA_PROJECT_KEY",
+  "FLAGRIDGE_JIRA_EPIC_TYPE",
+  "FLAGRIDGE_JIRA_EPIC_TYPE_ID",
+  "FLAGRIDGE_JIRA_STORY_TYPE",
+  "FLAGRIDGE_JIRA_STORY_TYPE_ID",
+  "FLAGRIDGE_JIRA_TASK_TYPE",
+  "FLAGRIDGE_JIRA_TASK_TYPE_ID",
+  "FLAGRIDGE_JIRA_BUG_TYPE",
+  "FLAGRIDGE_JIRA_BUG_TYPE_ID",
+  "FLAGRIDGE_JIRA_WORK_PACKAGE_TYPE",
+  "FLAGRIDGE_JIRA_STORY_POINTS_FIELD",
+  "FLAGRIDGE_JIRA_ARCHITECT_ESTIMATE_FIELD",
+  "FLAGRIDGE_GIT_PROVIDER",
+  "FLAGRIDGE_WORK_PACKAGE_MAX_HOURS",
 ]);
-const DOTENV_ALLOWED_PREFIXES = ["PRAXIS_JIRA_TRANSITION_"];
+const DOTENV_ALLOWED_PREFIXES = ["FLAGRIDGE_JIRA_TRANSITION_"];
 
 /**
  * An allowed key still gets only a value of the right shape: a project key, an issue-type name, a numeric id or a field id are
@@ -289,13 +289,13 @@ const DOTENV_ALLOWED_PREFIXES = ["PRAXIS_JIRA_TRANSITION_"];
  * path or query syntax.
  */
 const DOTENV_VALUE_SHAPES: Array<[RegExp, RegExp]> = [
-  [/^PRAXIS_JIRA_PROJECT_KEY$/, /^[A-Z][A-Z0-9_]{1,19}$/],
-  [/^PRAXIS_JIRA_[A-Z_]+_TYPE_ID$/, /^\d{1,10}$/],
-  [/^PRAXIS_JIRA_[A-Z_]+_TYPE$/, /^[A-Za-z0-9][A-Za-z0-9 _.\-]{0,59}$/],
-  [/^PRAXIS_JIRA_(STORY_POINTS|ARCHITECT_ESTIMATE)_FIELD$/, /^(customfield_\d{1,8}|[A-Za-z][A-Za-z0-9_ .\-]{0,59})$/],
-  [/^PRAXIS_JIRA_TRANSITION_/, /^[A-Za-z0-9][A-Za-z0-9 _.\-]{0,39}$/],
-  [/^PRAXIS_GIT_PROVIDER$/, /^(github|gitlab)$/],
-  [/^PRAXIS_WORK_PACKAGE_MAX_HOURS$/, /^\d{1,3}$/],
+  [/^FLAGRIDGE_JIRA_PROJECT_KEY$/, /^[A-Z][A-Z0-9_]{1,19}$/],
+  [/^FLAGRIDGE_JIRA_[A-Z_]+_TYPE_ID$/, /^\d{1,10}$/],
+  [/^FLAGRIDGE_JIRA_[A-Z_]+_TYPE$/, /^[A-Za-z0-9][A-Za-z0-9 _.\-]{0,59}$/],
+  [/^FLAGRIDGE_JIRA_(STORY_POINTS|ARCHITECT_ESTIMATE)_FIELD$/, /^(customfield_\d{1,8}|[A-Za-z][A-Za-z0-9_ .\-]{0,59})$/],
+  [/^FLAGRIDGE_JIRA_TRANSITION_/, /^[A-Za-z0-9][A-Za-z0-9 _.\-]{0,39}$/],
+  [/^FLAGRIDGE_GIT_PROVIDER$/, /^(github|gitlab)$/],
+  [/^FLAGRIDGE_WORK_PACKAGE_MAX_HOURS$/, /^\d{1,3}$/],
 ];
 export function dotenvValueValid(key: string, value: string): boolean {
   const shape = DOTENV_VALUE_SHAPES.find(([k]) => k.test(key));
@@ -344,7 +344,7 @@ function parseDotenvLine(raw: string): { key: string; value: string } | undefine
   return { key: m[1]!, value };
 }
 
-export function loadPraxisDotenv(repo: string): void {
+export function loadFlagridgeDotenv(repo: string): void {
   const removed = scrubUnexpandedPlaceholders();
   if (removed.length) {
     hostPlaceholdersIgnored = [...new Set([...hostPlaceholdersIgnored, ...removed])].sort();
@@ -356,9 +356,9 @@ export function loadPraxisDotenv(repo: string): void {
   dotenvRefusals = [];
   const resolved = resolve(repo);
   noteRepositoryDotenv(resolved, []);
-  if (process.env.PRAXIS_SKIP_DOTENV === "1") return;
+  if (process.env.FLAGRIDGE_SKIP_DOTENV === "1") return;
   if (!existsSync(resolved)) return;
-  for (const f of [".env.praxis", ".env", ".env.praxis.local"]) {
+  for (const f of [".env.flagridge", ".env", ".env.flagridge.local"]) {
     const p = join(resolved, f);
     let text: string;
     try {
@@ -374,9 +374,9 @@ export function loadPraxisDotenv(repo: string): void {
       if (!parsed) continue;
       const { key, value } = parsed;
       if (dotenvKeyForbidden(key) || !dotenvValueValid(key, value)) {
-        // only Praxis-looking keys are worth reporting; the product's own variables (DATABASE_URL ...) are simply not loaded
-        if (key.startsWith("PRAXIS_") && !dotenvRejected.includes(key)) dotenvRejected = [...dotenvRejected, key].sort();
-        if (key.startsWith("PRAXIS_") && !dotenvRefusals.some((r) => r.key === key)) {
+        // only Flagridge-looking keys are worth reporting; the product's own variables (DATABASE_URL ...) are simply not loaded
+        if (key.startsWith("FLAGRIDGE_") && !dotenvRejected.includes(key)) dotenvRejected = [...dotenvRejected, key].sort();
+        if (key.startsWith("FLAGRIDGE_") && !dotenvRefusals.some((r) => r.key === key)) {
           dotenvRefusals = [...dotenvRefusals, { key, reason: classifyDotenvRefusal(key, !dotenvKeyForbidden(key)) }].sort((a, b) => a.key.localeCompare(b.key));
         }
         continue;
@@ -402,10 +402,10 @@ function gitRoot(cwd: string): string | undefined {
 }
 
 function requireRepo(repo: string): string {
-  loadPraxisDotenv(repo);
+  loadFlagridgeDotenv(repo);
   const resolved = resolve(repo);
   if (!existsSync(resolved)) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.REPOSITORY_UNAVAILABLE,
       `REPOSITORY_UNAVAILABLE: ${resolved}`,
     );
@@ -414,10 +414,10 @@ function requireRepo(repo: string): string {
 }
 
 export function jiraConfigFlags() {
-  const baseUrlConfigured = Boolean(process.env.PRAXIS_JIRA_BASE_URL);
-  const emailConfigured = Boolean(process.env.PRAXIS_JIRA_EMAIL);
-  const projectKeyConfigured = Boolean(process.env.PRAXIS_JIRA_PROJECT_KEY);
-  const tokenConfigured = Boolean(process.env.PRAXIS_JIRA_TOKEN);
+  const baseUrlConfigured = Boolean(process.env.FLAGRIDGE_JIRA_BASE_URL);
+  const emailConfigured = Boolean(process.env.FLAGRIDGE_JIRA_EMAIL);
+  const projectKeyConfigured = Boolean(process.env.FLAGRIDGE_JIRA_PROJECT_KEY);
+  const tokenConfigured = Boolean(process.env.FLAGRIDGE_JIRA_TOKEN);
   const missing: string[] = [];
   if (!baseUrlConfigured) missing.push("jira_base_url");
   if (!emailConfigured) missing.push("jira_email");
@@ -436,23 +436,23 @@ export function jiraConfigFlags() {
 
 function jiraConfigured(): boolean {
   return Boolean(
-    process.env.PRAXIS_JIRA_BASE_URL &&
-      process.env.PRAXIS_JIRA_TOKEN &&
-      process.env.PRAXIS_JIRA_PROJECT_KEY,
+    process.env.FLAGRIDGE_JIRA_BASE_URL &&
+      process.env.FLAGRIDGE_JIRA_TOKEN &&
+      process.env.FLAGRIDGE_JIRA_PROJECT_KEY,
   );
 }
 
 function jiraConfigUnavailableMessage(flags = jiraConfigFlags()): string {
   const missing = flags.missing.length ? flags.missing.join(", ") : "jira_base_url, jira_email, jira_project_key, jira_token";
-  return `JIRA_CONFIG_UNAVAILABLE: missing ${missing}. Open Claude Desktop → Settings → Extensions → Praxis Runtime → Settings, or set PRAXIS_JIRA_* for CLI/CI. Do not paste tokens into chat.`;
+  return `JIRA_CONFIG_UNAVAILABLE: missing ${missing}. Open Claude Desktop → Settings → Extensions → Flagridge Runtime → Settings, or set FLAGRIDGE_JIRA_* for CLI/CI. Do not paste tokens into chat.`;
 }
 
 function mapJiraWorkflowError(err: unknown): never {
-  if (err instanceof PraxisOpError) throw err;
+  if (err instanceof FlagridgeOpError) throw err;
   const rec = err && typeof err === "object" ? (err as Record<string, unknown>) : undefined;
   const code = typeof rec?.code === "string" ? rec.code : "";
   if (code === "JIRA_TRANSITION_ID_INVALID" || code === "JIRA_TRANSITION_NOT_AVAILABLE") {
-    throw new PraxisOpError(code, redact(err instanceof Error ? err.message : String(err)), {
+    throw new FlagridgeOpError(code, redact(err instanceof Error ? err.message : String(err)), {
       details: {
         issueKey: rec?.issueKey,
         semanticAction: rec?.semanticAction,
@@ -463,7 +463,7 @@ function mapJiraWorkflowError(err: unknown): never {
     });
   }
   if (code === "WORK_PACKAGE_ALREADY_CLAIMED") {
-    throw new PraxisOpError(OP_CODES.WORK_PACKAGE_ALREADY_CLAIMED, redact(err instanceof Error ? err.message : String(err)), {
+    throw new FlagridgeOpError(OP_CODES.WORK_PACKAGE_ALREADY_CLAIMED, redact(err instanceof Error ? err.message : String(err)), {
       details: { issueKey: rec?.issueKey, actor: rec?.actor },
     });
   }
@@ -474,7 +474,7 @@ function mapJiraWorkflowError(err: unknown): never {
     code === "HANDOFF_FAILED" ||
     code === "JIRA_PROPERTY_UPDATE_FAILED"
   ) {
-    throw new PraxisOpError(code as OpCode, redact(err instanceof Error ? err.message : String(err)), {
+    throw new FlagridgeOpError(code as OpCode, redact(err instanceof Error ? err.message : String(err)), {
       details: rec?.details && typeof rec.details === "object" ? (rec.details as Record<string, unknown>) : rec,
     });
   }
@@ -494,7 +494,7 @@ async function withProvider<T>(
   };
   if (ctx.provider) return run(ctx.provider);
   if (!jiraConfigured()) {
-    throw new PraxisOpError(OP_CODES.JIRA_CONFIG_UNAVAILABLE, jiraConfigUnavailableMessage());
+    throw new FlagridgeOpError(OP_CODES.JIRA_CONFIG_UNAVAILABLE, jiraConfigUnavailableMessage());
   }
   try {
     const config = loadJiraConfig();
@@ -506,17 +506,17 @@ async function withProvider<T>(
     );
   } catch (e) {
     const msg = redact(e instanceof Error ? e.message : String(e));
-    if (e instanceof PraxisOpError) throw e;
-    if (e instanceof CredentialSourceError) throw new PraxisOpError(OP_CODES.CREDENTIAL_SOURCE_UNTRUSTED, msg, { details: e.details });
+    if (e instanceof FlagridgeOpError) throw e;
+    if (e instanceof CredentialSourceError) throw new FlagridgeOpError(OP_CODES.CREDENTIAL_SOURCE_UNTRUSTED, msg, { details: e.details });
     if (/timeout|aborted/i.test(msg)) {
-      throw new PraxisOpError(OP_CODES.JIRA_READ_TIMEOUT, `JIRA_READ_TIMEOUT: ${msg}`);
+      throw new FlagridgeOpError(OP_CODES.JIRA_READ_TIMEOUT, `JIRA_READ_TIMEOUT: ${msg}`);
     }
-    throw new PraxisOpError(OP_CODES.EXTERNAL_SERVICE_ERROR, msg);
+    throw new FlagridgeOpError(OP_CODES.EXTERNAL_SERVICE_ERROR, msg);
   }
 }
 
 function previewDeadlineMs(ctx: OpContext): number {
-  const fromEnv = Number(process.env.PRAXIS_PREVIEW_DEADLINE_MS);
+  const fromEnv = Number(process.env.FLAGRIDGE_PREVIEW_DEADLINE_MS);
   if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
   if (typeof ctx.deadlineMs === "number" && ctx.deadlineMs > 0) return ctx.deadlineMs;
   return PREVIEW_DEADLINE_MS;
@@ -533,7 +533,7 @@ async function withPreviewDeadline<T extends object>(opts: {
 }): Promise<T & { durationMs: number; stages: Record<string, number> }> {
   const deadlineMs = previewDeadlineMs(opts.ctx);
   const trace = createPreviewTrace(opts.op);
-  const tag = opts.op === "ba-preview" ? "praxis-ba-preview" : "praxis-architect-preview";
+  const tag = opts.op === "ba-preview" ? "flagridge-ba-preview" : "flagridge-architect-preview";
   console.error(`[${tag}] start`);
   const started = Date.now();
   const ac = new AbortController();
@@ -553,7 +553,7 @@ async function withPreviewDeadline<T extends object>(opts: {
         ac.signal.addEventListener("abort", () => {
           const durationMs = Date.now() - started;
           reject(
-            new PraxisOpError(
+            new FlagridgeOpError(
               opts.code,
               `${opts.code}: stage=${lastStage} durationMs=${durationMs}`,
               { stage: lastStage, durationMs },
@@ -566,11 +566,11 @@ async function withPreviewDeadline<T extends object>(opts: {
     console.error(`[${tag}] done durationMs=${durationMs}`);
     return { ...result, durationMs, stages: { ...trace.stages } };
   } catch (e) {
-    if (e instanceof PraxisOpError) throw e;
+    if (e instanceof FlagridgeOpError) throw e;
     const durationMs = Date.now() - started;
     const msg = redact(e instanceof Error ? e.message : String(e));
     if (/timeout|aborted/i.test(msg)) {
-      throw new PraxisOpError(
+      throw new FlagridgeOpError(
         opts.code,
         `${opts.code}: stage=${lastStage} durationMs=${durationMs}`,
         { stage: lastStage, durationMs },
@@ -585,7 +585,7 @@ async function withPreviewDeadline<T extends object>(opts: {
 
 function requireConfirm(confirmation: string | undefined, what: string): void {
   if (confirmation !== "YES") {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.CONFIRMATION_REQUIRED,
       `${what} requires confirmation=YES`,
     );
@@ -626,7 +626,7 @@ function replayResult<T>(result: unknown): T {
 function asApprovalError(err: unknown): never {
   if ((err instanceof WorkflowError || err instanceof ApprovalError) && err.code in OP_CODES) {
     const details = err instanceof ApprovalError && Object.keys(err.details).length ? { details: err.details } : undefined;
-    throw new PraxisOpError(err.code as OpCode, err.message, details);
+    throw new FlagridgeOpError(err.code as OpCode, err.message, details);
   }
   throw err;
 }
@@ -647,7 +647,7 @@ async function guardWrite<T>(ctx: OpContext, spec: ProtectedSpec, write: () => P
   try {
     const described: Described | undefined = await (spec.git?.describe ?? spec.describe)?.();
     if (described?.previewFingerprint && ctx.previewFingerprint && described.previewFingerprint !== ctx.previewFingerprint) {
-      throw new PraxisOpError(OP_CODES.APPROVAL_FINGERPRINT_MISMATCH, `${spec.what} previewFingerprint mismatch (stale preview or state drift); preview again before asking the user`);
+      throw new FlagridgeOpError(OP_CODES.APPROVAL_FINGERPRINT_MISMATCH, `${spec.what} previewFingerprint mismatch (stale preview or state drift); preview again before asking the user`);
     }
     const subject = JSON.stringify(canonicalize({
       action: spec.action,
@@ -680,20 +680,20 @@ async function guardWrite<T>(ctx: OpContext, spec: ProtectedSpec, write: () => P
     );
     return await runApprovedMutation(approval, write);
   } catch (err) {
-    if (err instanceof PraxisOpError) throw err;
+    if (err instanceof FlagridgeOpError) throw err;
     asApprovalError(err);
   }
 }
 
 function requireFingerprint(expected: string, got: string | undefined, what: string): void {
   if (!got) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.CONFIRMATION_REQUIRED,
       `${what} requires previewFingerprint from the matching preview`,
     );
   }
   if (got !== expected) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.CONFLICT,
       `${what} previewFingerprint mismatch (stale preview or state drift)`,
     );
@@ -717,7 +717,7 @@ async function tracedFingerprint(
 }
 
 export async function doctorOp(ctx: OpContext, version: string): Promise<Record<string, unknown>> {
-  loadPraxisDotenv(ctx.repo);
+  loadFlagridgeDotenv(ctx.repo);
   const resolved = resolve(ctx.repo);
   const repoExists = existsSync(resolved);
   const git = repoExists ? gitRoot(resolved) : undefined;
@@ -736,7 +736,7 @@ export async function doctorOp(ctx: OpContext, version: string): Promise<Record<
   const { probeQuality } = await import("./quality-ensure.js");
   const qualityProbe = repoExists
     ? await probeQuality({ repo: git ?? resolved })
-    : { status: "not_started" as const, url: process.env.PRAXIS_QUALITY_URL || "http://127.0.0.1:8792/health", reused: false };
+    : { status: "not_started" as const, url: process.env.FLAGRIDGE_QUALITY_URL || "http://127.0.0.1:8792/health", reused: false };
   const quality = {
     healthy: qualityProbe.status === "healthy",
     status: qualityProbe.status,
@@ -755,7 +755,7 @@ export async function doctorOp(ctx: OpContext, version: string): Promise<Record<
   // where each credential would be sent, checked as the providers check it: a repository file may set neither (names and files only)
   const credentialSource = credentialSourceReport(repoExists ? git ?? resolved : undefined);
   const capabilities = {
-    praxisRuntime: "ok",
+    flagridgeRuntime: "ok",
     repository: repoExists ? (git ? "ok" : "no-git") : "unavailable",
     localRuntime: "ok",
     jiraConfig: jiraFlags.operationsReady ? "ok" : "unavailable",
@@ -835,7 +835,7 @@ export async function projectInitApplyOp(ctx: OpContext) {
   const inferred = inferProjectConfig(repo);
   return guardWrite(ctx, {
     what: "project init",
-    action: "praxis_project_init_apply",
+    action: "flagridge_project_init_apply",
     operation: "repository_edit",
     provider: "local",
     repository: repo,
@@ -889,7 +889,7 @@ export async function jiraDiscoverOp(ctx: OpContext): Promise<{
 
 export async function jiraEpicOp(ctx: OpContext): Promise<{ epic: unknown; children: unknown }> {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "jira epic requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "jira epic requires epic");
   }
   return withProvider(ctx, async (provider) => {
     const issue = await provider.getIssue(ctx.epic!);
@@ -900,14 +900,14 @@ export async function jiraEpicOp(ctx: OpContext): Promise<{ epic: unknown; child
 
 export async function jiraStatusOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "jira status requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "jira status requires epic");
   }
   return withProvider(ctx, (p) => collectEpicStatus(p, ctx.epic!));
 }
 
 export async function baStatusOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "ba status requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "ba status requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return withProvider({ ...ctx, repo }, (p) => collectEpicStatus(p, ctx.epic!));
@@ -915,7 +915,7 @@ export async function baStatusOp(ctx: OpContext) {
 
 export async function baPreviewOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "ba preview requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "ba preview requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return withPreviewDeadline({
@@ -939,12 +939,12 @@ export async function baPreviewOp(ctx: OpContext) {
 
 export async function baApplyOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "ba apply requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "ba apply requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return guardWrite(ctx, {
     what: "ba apply",
-    action: "praxis_ba_apply",
+    action: "flagridge_ba_apply",
     operation: "external_record_update",
     provider: "jira",
     repository: repo,
@@ -982,7 +982,7 @@ export async function baApplyOp(ctx: OpContext) {
 
 export async function architectStatusOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "architect status requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "architect status requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return withProvider({ ...ctx, repo }, (p) => collectEpicStatus(p, ctx.epic!));
@@ -990,14 +990,14 @@ export async function architectStatusOp(ctx: OpContext) {
 
 function mapArchitectWpError(e: unknown): never {
   if (e instanceof WorkPackageScopeError) {
-    throw new PraxisOpError(e.code as OpCode, e.message);
+    throw new FlagridgeOpError(e.code as OpCode, e.message);
   }
   throw e as Error;
 }
 
 export async function architectPreviewOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "architect preview requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "architect preview requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return withPreviewDeadline({
@@ -1023,16 +1023,16 @@ export async function architectPreviewOp(ctx: OpContext) {
           if (/WORK_PACKAGE_/.test(msg)) {
             const code = (msg.match(/^(WORK_PACKAGE_[A-Z_]+)/)?.[1] ??
               OP_CODES.VALIDATION_FAILED) as OpCode;
-            throw new PraxisOpError(code, redact(msg));
+            throw new FlagridgeOpError(code, redact(msg));
           }
           if (/ARCHITECT_DESIGN_MISSING|ENOENT|design/i.test(msg)) {
-            throw new PraxisOpError(
+            throw new FlagridgeOpError(
               OP_CODES.DESIGN_READ_FAILED,
               `DESIGN_READ_FAILED: ${redact(msg)}`,
             );
           }
           if (/plan/i.test(msg) && !/timeout/i.test(msg)) {
-            throw new PraxisOpError(
+            throw new FlagridgeOpError(
               OP_CODES.ARCHITECT_PLAN_BUILD_FAILED,
               `ARCHITECT_PLAN_BUILD_FAILED: ${redact(msg)}`,
             );
@@ -1045,12 +1045,12 @@ export async function architectPreviewOp(ctx: OpContext) {
 
 export async function architectApplyOp(ctx: OpContext) {
   if (!ctx.epic) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "architect apply requires epic");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "architect apply requires epic");
   }
   const repo = requireRepo(ctx.repo);
   return guardWrite(ctx, {
     what: "architect apply",
-    action: "praxis_architect_apply",
+    action: "flagridge_architect_apply",
     operation: "external_record_update",
     provider: "jira",
     repository: repo,
@@ -1105,14 +1105,14 @@ export async function architectApplyOp(ctx: OpContext) {
 function requireWorkPackageIdentity(repo: string, value: string): ResolvedIdentifier {
   const resolved = resolveWorkPackageRef(repo, value);
   if (resolved.kind === "work-item-id") {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.INVALID_INPUT,
-      `${value} is a Work Item id, not a Work Package or Jira key. Use workItemId for Work Items (praxis_workflow_status, praxis_developer_status workItemId).`,
+      `${value} is a Work Item id, not a Work Package or Jira key. Use workItemId for Work Items (flagridge_workflow_status, flagridge_developer_status workItemId).`,
       { details: { identifierKind: "work-item-id", input: value } },
     );
   }
   if (resolved.kind === "unknown") {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.INVALID_INPUT,
       `${value} is not a local Work Package id (WP-YYYYMMDD-NNN) or a Jira issue key (PROJ-123).`,
       { details: { identifierKind: "unknown", input: value } },
@@ -1139,13 +1139,13 @@ export async function workPackageShowOp(ctx: OpContext): Promise<{
   jiraIssueKey: string | null;
 }> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "work-package show requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "work-package show requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   const identity = requireWorkPackageIdentity(repo, ctx.wp);
   const local = resolveLocalWorkPackage(repo, ctx.wp);
   if (!local) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, `work package not found: ${ctx.wp}`);
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, `work package not found: ${ctx.wp}`);
   }
   return {
     local,
@@ -1156,7 +1156,7 @@ export async function workPackageShowOp(ctx: OpContext): Promise<{
 
 export async function developerStatusOp(ctx: OpContext): Promise<Record<string, unknown>> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer status requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer status requires workPackage");
   }
   const wp = ctx.wp;
   const repo = requireRepo(ctx.repo);
@@ -1211,7 +1211,7 @@ export async function developerStatusOp(ctx: OpContext): Promise<Record<string, 
     const available = parseJiraTransitions({
       transitions: await p.getTransitions(jiraIssueKey),
     });
-    const claim = await p.getIssueProperty(jiraIssueKey, "praxis.claim");
+    const claim = await p.getIssueProperty(jiraIssueKey, "flagridge.claim");
     const lifecycle = await attachLifecycle(p);
     return {
       ...lifecycle,
@@ -1233,12 +1233,12 @@ export async function developerStatusOp(ctx: OpContext): Promise<Record<string, 
 
 export async function developerClaimOp(ctx: OpContext) {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer claim requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer claim requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   return guardWrite(ctx, {
     what: "developer claim",
-    action: "praxis_developer_claim",
+    action: "flagridge_developer_claim",
     operation: "external_state_change",
     provider: "jira",
     repository: repo,
@@ -1262,12 +1262,12 @@ export async function developerClaimOp(ctx: OpContext) {
 
 export async function developerReleaseOp(ctx: OpContext) {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer release requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer release requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   return guardWrite(ctx, {
     what: "developer release",
-    action: "praxis_developer_release",
+    action: "flagridge_developer_release",
     operation: "external_state_change",
     provider: "jira",
     repository: repo,
@@ -1290,13 +1290,13 @@ export async function developerReleaseOp(ctx: OpContext) {
 
 export async function developerCompleteOp(ctx: OpContext): Promise<DeveloperCompleteResult> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer complete requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer complete requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   const wp = ctx.wp;
   return guardWrite(ctx, {
     what: "developer complete",
-    action: "praxis_developer_complete",
+    action: "flagridge_developer_complete",
     operation: "external_state_change",
     provider: "jira",
     repository: repo,
@@ -1319,7 +1319,7 @@ export async function developerCompleteRecoveryPreviewOp(
   ctx: OpContext,
 ): Promise<CompleteRecoveryPreview> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer complete recovery preview requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer complete recovery preview requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   const wp = ctx.wp;
@@ -1336,10 +1336,10 @@ export async function developerCompleteRecoveryApplyOp(
   ctx: OpContext,
 ): Promise<DeveloperCompleteResult> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "developer complete recovery apply requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "developer complete recovery apply requires workPackage");
   }
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.CONFIRMATION_REQUIRED,
       "developer complete recovery apply requires previewFingerprint from the matching preview",
     );
@@ -1349,7 +1349,7 @@ export async function developerCompleteRecoveryApplyOp(
   const previewFingerprint = ctx.previewFingerprint;
   return guardWrite(ctx, {
     what: "developer complete recovery",
-    action: "praxis_developer_complete_recovery_apply",
+    action: "flagridge_developer_complete_recovery_apply",
     operation: "external_state_change",
     provider: "jira",
     repository: repo,
@@ -1409,7 +1409,7 @@ export async function qualityApplyStatusOp(
   ctx: OpContext,
 ): Promise<QualityLifecycleSnapshot & { ok: boolean; comments?: QualityCommentReadback; jiraMutated: boolean }> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality apply status requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality apply status requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   const local = resolveLocalWorkPackage(repo, ctx.wp);
@@ -1444,10 +1444,10 @@ export async function qualityApplyStatusOp(
 
 export async function qualityReviewShowOp(ctx: OpContext) {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality review show requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality review show requires workPackage");
   }
   if (ctx.reviewId == null) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality review show requires reviewId");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality review show requires reviewId");
   }
   const repo = requireRepo(ctx.repo);
   const local = resolveLocalWorkPackage(repo, ctx.wp);
@@ -1463,7 +1463,7 @@ export async function qualityEnsureOp(ctx: OpContext) {
     return await ensureQuality({ repo });
   } catch (err) {
     if (err instanceof QualityStartupError) {
-      throw new PraxisOpError(err.code as OpCode, err.message, {
+      throw new FlagridgeOpError(err.code as OpCode, err.message, {
         stage: err.stage,
         durationMs: err.durationMs,
         details: err.details,
@@ -1476,19 +1476,19 @@ export async function qualityEnsureOp(ctx: OpContext) {
 function mapQualityReviewError(err: unknown): never {
   if (err instanceof QualityApplyError) {
     const code = (err.code in OP_CODES ? err.code : OP_CODES.CONFLICT) as OpCode;
-    throw new PraxisOpError(code, err.message, { details: err.details });
+    throw new FlagridgeOpError(code, err.message, { details: err.details });
   }
   if (err instanceof Error && /QUALITY_/.test(err.message)) {
     const raw = err.message.match(/^(QUALITY_[A-Z_]+)/)?.[1];
     const code = (raw && raw in OP_CODES ? raw : OP_CODES.CONFLICT) as OpCode;
-    throw new PraxisOpError(code, err.message);
+    throw new FlagridgeOpError(code, err.message);
   }
   throw err;
 }
 
 export async function qualityReviewOp(ctx: OpContext) {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality review requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality review requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   const local = resolveLocalWorkPackage(repo, ctx.wp);
@@ -1501,7 +1501,7 @@ export async function qualityReviewOp(ctx: OpContext) {
       const reviewed = await runQualityWorkPackageReview({
         repo,
         workPackageId,
-        runtimeVersion: process.env.PRAXIS_BUNDLE_VERSION,
+        runtimeVersion: process.env.FLAGRIDGE_BUNDLE_VERSION,
       });
       const qualityInputs = discoverQualityInputs(repo, workPackageId);
       return {
@@ -1512,7 +1512,7 @@ export async function qualityReviewOp(ctx: OpContext) {
       };
     } catch (err) {
       if (err instanceof QualityStartupError) {
-        throw new PraxisOpError(err.code as OpCode, err.message, {
+        throw new FlagridgeOpError(err.code as OpCode, err.message, {
           stage: err.stage,
           durationMs: err.durationMs,
           details: {
@@ -1524,7 +1524,7 @@ export async function qualityReviewOp(ctx: OpContext) {
       }
       if (err instanceof QualityReviewTransportError) {
         const code = (err.code in OP_CODES ? err.code : OP_CODES.EXTERNAL_SERVICE_ERROR) as OpCode;
-        throw new PraxisOpError(code, err.message, { details: err.details });
+        throw new FlagridgeOpError(code, err.message, { details: err.details });
       }
       throw err;
     }
@@ -1535,7 +1535,7 @@ export async function qualityReviewOp(ctx: OpContext) {
 
 export async function qualityApplyPreviewOp(ctx: OpContext) {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality apply preview requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality apply preview requires workPackage");
   }
   const repo = requireRepo(ctx.repo);
   return withProvider({ ...ctx, repo }, async (p) => {
@@ -1558,10 +1558,10 @@ export async function qualityApplyPreviewOp(ctx: OpContext) {
 
 export async function qualityApplyOp(ctx: OpContext): Promise<QualityApplyResult & { jiraMutated: boolean }> {
   if (!ctx.wp) {
-    throw new PraxisOpError(OP_CODES.INVALID_INPUT, "quality apply requires workPackage");
+    throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "quality apply requires workPackage");
   }
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(
+    throw new FlagridgeOpError(
       OP_CODES.CONFIRMATION_REQUIRED,
       "quality apply requires previewFingerprint from the matching preview",
     );
@@ -1570,7 +1570,7 @@ export async function qualityApplyOp(ctx: OpContext): Promise<QualityApplyResult
   const workPackageId = resolveLocalWorkPackage(repo, ctx.wp)?.id ?? ctx.wp;
   return guardWrite(ctx, {
     what: "quality apply",
-    action: "praxis_quality_apply",
+    action: "flagridge_quality_apply",
     operation: "external_state_change",
     provider: "jira",
     repository: repo,
@@ -1605,7 +1605,7 @@ export async function qualityApplyOp(ctx: OpContext): Promise<QualityApplyResult
         previewFingerprint: ctx.previewFingerprint!,
         syncQualityStore: async ({ reviewId, payload }) => {
           try {
-            if (!process.env.PRAXIS_QUALITY_URL) {
+            if (!process.env.FLAGRIDGE_QUALITY_URL) {
               await ensureQuality({ repo });
             }
             return await markQualityReviewApplied({ repo, reviewId, payload });
@@ -1658,13 +1658,13 @@ function gitCtx(ctx: OpContext): GitOpContext {
 function mapVcs(err: unknown): never {
   if (err instanceof VcsError) {
     const code = (OP_CODES as Record<string, OpCode>)[err.code] ?? OP_CODES.WORKFLOW_BLOCKED;
-    throw new PraxisOpError(code, redact(err.message), { details: err.details });
+    throw new FlagridgeOpError(code, redact(err.message), { details: err.details });
   }
   throw err;
 }
 
 function requireGitWp(ctx: OpContext): void {
-  if (!ctx.wp) throw new PraxisOpError(OP_CODES.INVALID_INPUT, "git delivery requires workPackage");
+  if (!ctx.wp) throw new FlagridgeOpError(OP_CODES.INVALID_INPUT, "git delivery requires workPackage");
 }
 
 export async function developerGitStatusOp(ctx: OpContext) {
@@ -1690,7 +1690,7 @@ export async function developerGitConnectPreviewOp(ctx: OpContext) {
 // token binds is exactly what would run now.
 
 function staleGitPreview(): never {
-  throw new PraxisOpError(OP_CODES.GIT_PREVIEW_STALE, "the Git preview is stale; run the preview again");
+  throw new FlagridgeOpError(OP_CODES.GIT_PREVIEW_STALE, "the Git preview is stale; run the preview again");
 }
 
 const describeConnect = (ctx: OpContext) => async (): Promise<GitDescribed> => {
@@ -1770,13 +1770,13 @@ const describeMergeRequest = (ctx: OpContext) => async (): Promise<GitDescribed>
 export async function developerGitConnectApplyOp(ctx: OpContext) {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git connect requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git connect requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   try {
     return await guardWrite(ctx, {
       what: "git connect",
-      action: "praxis_developer_git_connect_apply",
+      action: "flagridge_developer_git_connect_apply",
       operation: "repository_edit",
       provider: "local",
       repository: repo,
@@ -1801,13 +1801,13 @@ export async function developerGitIdentityPreviewOp(ctx: OpContext) {
 export async function developerGitIdentityApplyOp(ctx: OpContext) {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git identity requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git identity requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   try {
     return await guardWrite(ctx, {
       what: "git identity",
-      action: "praxis_developer_git_identity_apply",
+      action: "flagridge_developer_git_identity_apply",
       operation: "repository_edit",
       provider: "local",
       repository: repo,
@@ -1832,13 +1832,13 @@ export async function developerGitPreviewOp(ctx: OpContext) {
 export async function developerGitCommitOp(ctx: OpContext): Promise<GitDeliveryJournal & GitWriteFields> {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git commit requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git commit requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   try {
     return await guardWrite(ctx, {
       what: "git commit",
-      action: "praxis_developer_git_commit",
+      action: "flagridge_developer_git_commit",
       operation: "git_commit",
       provider: "local",
       repository: repo,
@@ -1863,13 +1863,13 @@ export async function developerGitPublishPreviewOp(ctx: OpContext) {
 export async function developerGitPublishOp(ctx: OpContext): Promise<GitDeliveryJournal & GitWriteFields> {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git publish requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git publish requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   try {
     return await guardWrite(ctx, {
       what: "git publish",
-      action: "praxis_developer_git_publish",
+      action: "flagridge_developer_git_publish",
       operation: "git_push",
       provider: "local",
       repository: repo,
@@ -1894,13 +1894,13 @@ export async function developerGitMergeRequestPreviewOp(ctx: OpContext) {
 export async function developerGitMergeRequestOp(ctx: OpContext): Promise<GitDeliveryJournal & GitWriteFields> {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git merge request requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git merge request requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   try {
     return await guardWrite(ctx, {
       what: "git merge request",
-      action: "praxis_developer_git_merge_request",
+      action: "flagridge_developer_git_merge_request",
       operation: "merge_request",
       provider: "local",
       repository: repo,
@@ -1930,7 +1930,7 @@ export async function developerGitLinkJiraPreviewOp(ctx: OpContext) {
   return {
     jiraIssueKey: key ?? null,
     mergeRequestUrl: url ?? null,
-    proposedComment: url && key ? `Praxis Git Delivery: ${url}` : null,
+    proposedComment: url && key ? `Flagridge Git Delivery: ${url}` : null,
     transitions: [],
     qualityApply: false,
     previewFingerprint: previewFingerprint({ key, url, comment: true }),
@@ -1941,19 +1941,19 @@ export async function developerGitLinkJiraPreviewOp(ctx: OpContext) {
 export async function developerGitLinkJiraApplyOp(ctx: OpContext) {
   requireGitWp(ctx);
   if (!ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.CONFIRMATION_REQUIRED, "git link jira requires previewFingerprint");
+    throw new FlagridgeOpError(OP_CODES.CONFIRMATION_REQUIRED, "git link jira requires previewFingerprint");
   }
   const repo = requireRepo(ctx.repo);
   const preview = await developerGitLinkJiraPreviewOp(ctx);
   if (preview.previewFingerprint !== ctx.previewFingerprint) {
-    throw new PraxisOpError(OP_CODES.GIT_PREVIEW_STALE, "git link jira previewFingerprint mismatch");
+    throw new FlagridgeOpError(OP_CODES.GIT_PREVIEW_STALE, "git link jira previewFingerprint mismatch");
   }
   if (!preview.jiraIssueKey || !preview.proposedComment) {
-    throw new PraxisOpError(OP_CODES.GIT_PUSH_BLOCKED, "No merge/pull request URL to link");
+    throw new FlagridgeOpError(OP_CODES.GIT_PUSH_BLOCKED, "No merge/pull request URL to link");
   }
   return guardWrite(ctx, {
     what: "git link jira",
-    action: "praxis_developer_git_link_jira_apply",
+    action: "flagridge_developer_git_link_jira_apply",
     operation: "external_record_update",
     provider: "jira",
     repository: repo,

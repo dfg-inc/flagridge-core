@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { repositoryCodeEnv } from "@praxis/contracts";
+import { repositoryCodeEnv } from "@flagridge/contracts";
 import { runGit } from "./git-local.js";
 
 export type ReproRun = {
@@ -35,7 +35,7 @@ function parseTestCounts(output: string): { passed: number | null; failed: numbe
 }
 
 function runNpmTestAtSha(repo: string, sha: string, label: string): ReproRun {
-  const dir = mkdtempSync(join(tmpdir(), `praxis-repro-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `flagridge-repro-${label}-`));
   const add = runGit(repo, ["worktree", "add", "--detach", dir, sha]);
   if (add.status !== 0) {
     return {

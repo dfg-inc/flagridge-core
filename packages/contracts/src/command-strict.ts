@@ -105,7 +105,7 @@ export function parseStrict<S extends z.ZodTypeAny>(schema: S, raw: unknown, opt
       const where = item.path ? `${item.path}` : action ? `command ${action}` : "the command";
       return `"${item.key}" is not a parameter of ${where} (accepted: ${item.accepted.join(", ") || "none"})${hint ? `; ${hint}` : ""}`;
     });
-    throw new WorkflowError("UNKNOWN_COMMAND_PARAMETER", `${lines.join(". ")}. Nothing was changed. praxis_workflow_commands lists every action with its fields and an example.`, { unknown: unknown.map((u) => ({ path: u.path, key: u.key })) });
+    throw new WorkflowError("UNKNOWN_COMMAND_PARAMETER", `${lines.join(". ")}. Nothing was changed. flagridge_workflow_commands lists every action with its fields and an example.`, { unknown: unknown.map((u) => ({ path: u.path, key: u.key })) });
   }
   return parsed;
 }

@@ -115,7 +115,7 @@ describe("S2/S3: waivers in the review page, with the agreement in the same subm
     (p.doc.querySelector("[data-gap] [data-f=waive]") as HTMLInputElement).checked = true;
     (p.doc.querySelector("#btn-save") as HTMLElement).click();
     expect(p.doc.querySelector("#toast")!.textContent).toMatch(/reason/);
-    expect(() => ReviewSubmissionSchema.parse({ contract: "praxis.review.submission", version: 1, reviewId: "x", view: "story-plan", workItemId: s.workItem.id, baseFingerprint: "x", submittedAt: NOW.toISOString(), waivers: [{ kind: "create", reason: "" }] })).toThrow();
+    expect(() => ReviewSubmissionSchema.parse({ contract: "flagridge.review.submission", version: 1, reviewId: "x", view: "story-plan", workItemId: s.workItem.id, baseFingerprint: "x", submittedAt: NOW.toISOString(), waivers: [{ kind: "create", reason: "" }] })).toThrow();
     expect(analyzeStoryCoverage(s).criteriaWithoutStory.length + analyzeStoryCoverage(s).gaps.length).toBeGreaterThan(0);
   });
 });

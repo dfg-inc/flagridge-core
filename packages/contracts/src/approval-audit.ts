@@ -17,7 +17,7 @@ import type { WorkflowState } from "./workflow.js";
  *   review-page        a click in a page the Runtime served on loopback (review page Save, the approval page): released
  *                      alpha.48 to alpha.49.1 accepted it as the person's decision; it is no longer a channel
  *   host-attested      the host's own permission prompt or Trusted Client mode: removed
- *   test-only          the test harness (PRAXIS_TEST_APPROVALS): never a person, never production
+ *   test-only          the test harness (FLAGRIDGE_TEST_APPROVALS): never a person, never production
  * States written before this record existed carry decisions with no record: they are reported as "unverified provenance".
  */
 export const APPROVAL_TRUST = ["client-response", "independent-human", "review-page", "host-attested", "test-only"] as const;

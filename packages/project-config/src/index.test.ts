@@ -2,12 +2,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runApprovedForTest } from "@praxis/contracts";
+import { runApprovedForTest } from "@flagridge/contracts";
 import { loadProjectConfig, inferProjectConfig, writeProjectConfig, usesGherkinAcceptance } from "./index.js";
 
 describe("loadProjectConfig", () => {
   it("returns defaults when .project is missing", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     const result = loadProjectConfig(dir);
     expect(result.status).toBe("missing");
     if (result.status !== "missing") return;
@@ -17,7 +17,7 @@ describe("loadProjectConfig", () => {
   });
 
   it("loads gherkin format from .project", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     writeFileSync(
       join(dir, ".project"),
       [
@@ -39,7 +39,7 @@ describe("loadProjectConfig", () => {
   });
 
   it("loads optional knowledge.product and knowledge.service", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     writeFileSync(
       join(dir, ".project"),
       [
@@ -59,14 +59,14 @@ describe("loadProjectConfig", () => {
   });
 
   it("reports invalid yaml/schema", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     writeFileSync(join(dir, ".project"), "requirementsFormat: not-a-real-format\n");
     const result = loadProjectConfig(dir);
     expect(result.status).toBe("invalid");
   });
 
   it("infers node/javascript and npm test without inventing missing scripts", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     writeFileSync(
       join(dir, "package.json"),
       `${JSON.stringify({ name: "demo", scripts: { test: "node --test" } }, null, 2)}\n`,
@@ -80,7 +80,7 @@ describe("loadProjectConfig", () => {
   });
 
   it("writes .project only via writeProjectConfig", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-project-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-project-"));
     writeFileSync(
       join(dir, "package.json"),
       `${JSON.stringify({ name: "demo", scripts: { test: "node --test" } }, null, 2)}\n`,
@@ -88,7 +88,7 @@ describe("loadProjectConfig", () => {
     const inferred = inferProjectConfig(dir);
     expect(loadProjectConfig(dir).status).toBe("missing");
     expect(() => writeProjectConfig(dir, inferred.yaml)).toThrow(/direct mutation is not authorized/);
-    runApprovedForTest("praxis_project_init_apply", () => writeProjectConfig(dir, inferred.yaml));
+    runApprovedForTest("flagridge_project_init_apply", () => writeProjectConfig(dir, inferred.yaml));
     const loaded = loadProjectConfig(dir);
     expect(loaded.status).toBe("loaded");
     if (loaded.status !== "loaded") return;

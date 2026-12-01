@@ -15,7 +15,7 @@ Attach a stable reference to an ADR file on a tracker issue via `JiraClient.atta
 
 ## Config (Jira Server)
 
-`PRAXIS_JIRA_BASE_URL`, `PRAXIS_JIRA_TOKEN`, `PRAXIS_JIRA_PROJECT_KEY`.
+`FLAGRIDGE_JIRA_BASE_URL`, `FLAGRIDGE_JIRA_TOKEN`, `FLAGRIDGE_JIRA_PROJECT_KEY`.
 
 ## REST assumptions
 

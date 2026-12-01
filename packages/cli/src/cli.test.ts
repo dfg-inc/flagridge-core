@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { withApprovalChannel } from "@praxis/contracts";
+import { withApprovalChannel } from "@flagridge/contracts";
 import { EXIT } from "./exit.js";
 import { envelope, isCliEnvelope } from "./envelope.js";
 import { helpFor } from "./help.js";
@@ -46,7 +46,7 @@ describe("public CLI help", () => {
       const { code, stdout } = await capture(() => runCli(args));
       expect(code).toBe(EXIT.OK);
       expect(stdout.length).toBeGreaterThan(40);
-      expect(stdout).toMatch(/USAGE|praxis/);
+      expect(stdout).toMatch(/USAGE|flagridge/);
     });
   }
 
@@ -89,7 +89,7 @@ describe("CLI flags and exits", () => {
   });
 
   it("architect apply without confirm is 3", async () => {
-    process.env.PRAXIS_SKIP_DOTENV = "1";
+    process.env.FLAGRIDGE_SKIP_DOTENV = "1";
     const { code, stdout } = await capture(() =>
       runCli(["architect", "apply", "--epic", "PRX-1", "--json"]),
     );
@@ -100,10 +100,10 @@ describe("CLI flags and exits", () => {
   });
 
   it("missing jira config is usage/config", async () => {
-    process.env.PRAXIS_SKIP_DOTENV = "1";
-    delete process.env.PRAXIS_JIRA_TOKEN;
-    delete process.env.PRAXIS_JIRA_BASE_URL;
-    delete process.env.PRAXIS_JIRA_PROJECT_KEY;
+    process.env.FLAGRIDGE_SKIP_DOTENV = "1";
+    delete process.env.FLAGRIDGE_JIRA_TOKEN;
+    delete process.env.FLAGRIDGE_JIRA_BASE_URL;
+    delete process.env.FLAGRIDGE_JIRA_PROJECT_KEY;
     const { code, stdout } = await capture(() =>
       runCli(["jira", "status", "--epic", "PRX-1", "--json"]),
     );
@@ -112,7 +112,7 @@ describe("CLI flags and exits", () => {
   });
 
   it("project init --infer previews without write", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-cli-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-cli-"));
     writeFileSync(
       join(dir, "package.json"),
       `${JSON.stringify({ name: "x", scripts: { test: "node --test" } }, null, 2)}\n`,
@@ -128,7 +128,7 @@ describe("CLI flags and exits", () => {
   });
 
   it("project init --infer --confirm YES writes .project", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-cli-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-cli-"));
     writeFileSync(
       join(dir, "package.json"),
       `${JSON.stringify({ name: "x", scripts: { test: "node --test" } }, null, 2)}\n`,
@@ -166,12 +166,12 @@ describe("envelope contract", () => {
       version: "0.1.0-alpha.26",
       data: { plan: [] },
     });
-    expect(e.contract).toBe("praxis.cli.envelope");
+    expect(e.contract).toBe("flagridge.cli.envelope");
     expect(e.warnings).toEqual([]);
     expect(e.errors).toEqual([]);
   });
 });
 
 afterEach(() => {
-  process.env.PRAXIS_SKIP_DOTENV = "1";
+  process.env.FLAGRIDGE_SKIP_DOTENV = "1";
 });

@@ -1,7 +1,7 @@
 import json,subprocess,shutil,os,sys
-S='/private/tmp/claude-501/-Users-serg-work-praxis-split-praxis-core/a884cedf-a7b5-4896-bd49-35635f61dbdd/scratchpad'
+S='/private/tmp/claude-501/-Users-serg-work-flagridge-split-flagridge-core/a884cedf-a7b5-4896-bd49-35635f61dbdd/scratchpad'
 T=S+'/mut/tree'; APP=T+'/projects/orders-app'; SNAP=S+'/snap/orders-app'
-CH=SNAP+'/.praxis/quality/WI-FILTR-ZAKAZOV-PO-STATUSU-001/checks.json'
+CH=SNAP+'/.flagridge/quality/WI-FILTR-ZAKAZOV-PO-STATUSU-001/checks.json'
 # (id, target AC, file, old, new)
 M=[
 ('M01','001-AC-01 drop Cancelled option','src/data/orders.js',"'Delivered', 'Cancelled']","'Delivered']"),

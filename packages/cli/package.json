@@ -1,12 +1,12 @@
 {
-  "name": "@praxis/cli",
+  "name": "@flagridge/cli",
   "version": "0.1.0-alpha.49.3",
   "private": true,
   "type": "module",
-  "description": "Public Praxis CLI — canonical machine/runtime interface for agents, CI, and plugins",
+  "description": "Public Flagridge CLI — canonical machine/runtime interface for agents, CI, and plugins",
   "license": "Apache-2.0",
   "bin": {
-    "praxis": "./bin/praxis.js"
+    "flagridge": "./bin/flagridge.js"
   },
   "main": "./dist/main.js",
   "types": "./dist/main.d.ts",
@@ -26,10 +26,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@praxis/contracts": "*",
-    "@praxis/jira": "*",
-    "@praxis/project-config": "*",
-    "@praxis/vcs": "*"
+    "@flagridge/contracts": "*",
+    "@flagridge/jira": "*",
+    "@flagridge/project-config": "*",
+    "@flagridge/vcs": "*"
   },
   "files": [
     "dist",

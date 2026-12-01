@@ -2,7 +2,7 @@
 /**
  * Full GitHub Delivery E2E on a consumer-like fixture.
  * Real git (bare remote + insteadOf SSH URL). GitHub API is mocked.
- * Does not touch praxis-test, live GitHub, or Jira PRX-1..4.
+ * Does not touch flagridge-test, live GitHub, or Jira PRX-1..4.
  */
 import {
   createServer,
@@ -36,12 +36,12 @@ import {
   readJournal,
   VCS_CODES,
   verifyCommittedReproducibility,
-} from "@praxis/vcs";
+} from "@flagridge/vcs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WP = "WP-20260914-002";
-const SSH = "git@github.com:hisagedru/praxis-acceptance-test.git";
-const CONSUMER = join(homedir(), "praxis-acceptance", "praxis-test");
+const SSH = "git@github.com:hisagedru/flagridge-acceptance-test.git";
+const CONSUMER = join(homedir(), "flagridge-acceptance", "flagridge-test");
 const CONSUMER_HEAD = "b96e9d1e44b1ea7663c399fbe7f41fd3f4992e57";
 const steps = [];
 
@@ -121,7 +121,7 @@ test('reset() returns 0', () => {
 `.replace("import { increment, decrement } from './counter.js';", "import { increment, decrement, reset } from './counter.js';");
 
 const PACKAGE_JSON = `{
-  "name": "praxis-test",
+  "name": "flagridge-test",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -142,12 +142,12 @@ function assertConsumerUntouched(before) {
   if (!before) return;
   const after = consumerSnapshot();
   if (after.head !== before.head || after.branch !== before.branch || after.status !== before.status) {
-    fail("LIVE consumer praxis-test was mutated");
+    fail("LIVE consumer flagridge-test was mutated");
   }
 }
 
 function emptyBare() {
-  const bare = mkdtempSync(join(tmpdir(), "praxis-e2e-bare-"));
+  const bare = mkdtempSync(join(tmpdir(), "flagridge-e2e-bare-"));
   git(bare, ["init", "--bare"]);
   return bare;
 }
@@ -166,15 +166,15 @@ function writeFile(repo, rel, body) {
 }
 
 function buildConsumerLikeFixture() {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-e2e-cons-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-e2e-cons-"));
   git(repo, ["init", "-b", "master"]);
   git(repo, ["config", "user.name", "Dev"]);
   git(repo, ["config", "user.email", "dev@example.com"]);
   writeFile(repo, "package.json", PACKAGE_JSON);
-  writeFile(repo, "README.md", "# praxis-test fixture\n");
+  writeFile(repo, "README.md", "# flagridge-test fixture\n");
   writeFile(repo, "src/counter.js", BASELINE_COUNTER);
   writeFile(repo, "src/counter.test.js", BASELINE_TEST);
-  writeFile(repo, ".gitignore", "node_modules/\n.praxis-quality/\n.praxis-git/\n");
+  writeFile(repo, ".gitignore", "node_modules/\n.flagridge-quality/\n.flagridge-git/\n");
   git(repo, ["add", "package.json", "README.md", "src/counter.js", "src/counter.test.js", ".gitignore"]);
   git(repo, ["commit", "-m", "chore: scaffold counter library"]);
 
@@ -198,12 +198,12 @@ function buildConsumerLikeFixture() {
   writeFile(repo, "src/counter.js", FEATURE_COUNTER);
   writeFile(repo, "src/counter.test.js", FEATURE_TEST);
   writeFile(repo, "package.json", PACKAGE_JSON.replace('"version": "1.0.0"', '"version": "1.0.0-dirty"'));
-  writeFile(repo, "package-lock.json", `{ "name": "praxis-test", "lockfileVersion": 3, "packages": {} }\n`);
+  writeFile(repo, "package-lock.json", `{ "name": "flagridge-test", "lockfileVersion": 3, "packages": {} }\n`);
   writeFile(repo, ".npmrc", "registry=https://registry.npmjs.org/\n");
   writeFile(repo, ".project", "stack:\n  - node\nquality:\n  test: npm test\n");
-  writeFile(repo, ".praxis-jira/dummy.json", "{}\n");
-  writeFile(repo, ".praxis-quality/quality.sqlite", "not-a-db\n");
-  writeFile(repo, ".praxis-local-tgz/note.txt", "runtime artifact\n");
+  writeFile(repo, ".flagridge-jira/dummy.json", "{}\n");
+  writeFile(repo, ".flagridge-quality/quality.sqlite", "not-a-db\n");
+  writeFile(repo, ".flagridge-local-tgz/note.txt", "runtime artifact\n");
   writeFile(repo, "design/notes.md", "do not commit\n");
   writeFile(repo, "work-packages/WP-20260914-002.md", "ba artifact\n");
   mkdirSync(join(repo, "design", WP, "qa"), { recursive: true });
@@ -294,7 +294,7 @@ const consumerBefore = consumerSnapshot();
   if (basePrev.force !== false) fail("3 force");
   if (!basePrev.remoteEmpty) fail("3 remoteEmpty");
   if (basePrev.existingRefs.length) fail("3 existing refs");
-  if (!basePrev.githubRepository.includes("praxis-acceptance-test")) fail("3 github repo");
+  if (!basePrev.githubRepository.includes("flagridge-acceptance-test")) fail("3 github repo");
   prove("3. Baseline Preview");
 
   const baseApply = await applyPublish({ ...inputs, mode: "baseline", previewFingerprint: basePrev.previewFingerprint });
@@ -400,7 +400,7 @@ const consumerBefore = consumerSnapshot();
   if (JSON.stringify(journal).includes("ghp_") || JSON.stringify(journal).includes("github_pat_")) fail("19 token stored");
   prove("19. Read Delivery Journal");
 
-  if (names.some((p) => p.startsWith(".praxis") || p === ".npmrc" || p === ".project" || p === "package.json")) {
+  if (names.some((p) => p.startsWith(".flagridge") || p === ".npmrc" || p === ".project" || p === "package.json")) {
     fail("20 unintended files");
   }
   prove("20. Verify no unintended files");
@@ -455,7 +455,7 @@ const consumerBefore = consumerSnapshot();
 }
 
 {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-e2e-neg-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-e2e-neg-"));
   git(repo, ["init", "-b", "master"]);
   git(repo, ["config", "user.name", "Dev"]);
   git(repo, ["config", "user.email", "dev@example.com"]);
@@ -534,7 +534,7 @@ const consumerBefore = consumerSnapshot();
 
 {
 if (!existsSync(join(root, "packages/mcp"))) {
-  console.log("SKIP extracted-MCPB Git Delivery E2E (praxis-core has no Runtime MCP)");
+  console.log("SKIP extracted-MCPB Git Delivery E2E (flagridge-core has no Runtime MCP)");
 } else {
   const { packClaudeExtension } = await import("./pack-claude-extension.mjs");
   const { extractMcpbRuntime } = await import("./mcpb-runtime.mjs");
@@ -542,10 +542,10 @@ if (!existsSync(join(root, "packages/mcp"))) {
     "./official-mcp-client.mjs"
   );
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
-  spawnSync("npm run build -w @praxis/mcp -w @praxis/cli -w @praxis/vcs", { cwd: root, shell: true, encoding: "utf8" });
+  spawnSync("npm run build -w @flagridge/mcp -w @flagridge/cli -w @flagridge/vcs", { cwd: root, shell: true, encoding: "utf8" });
   const dist = await packClaudeExtension(version);
-  const mcpbPath = dist.mcpbPath ?? join(root, "dist", "claude-extensions", version, "praxis-runtime.mcpb");
-  const dest = mkdtempSync(join(tmpdir(), "praxis-e2e-mcpb-"));
+  const mcpbPath = dist.mcpbPath ?? join(root, "dist", "claude-extensions", version, "flagridge-runtime.mcpb");
+  const dest = mkdtempSync(join(tmpdir(), "flagridge-e2e-mcpb-"));
   const extracted = extractMcpbRuntime(mcpbPath, dest);
   if (existsSync(join(extracted.dest, "node_modules"))) fail("extracted MCPB contains node_modules");
   const fixture = buildConsumerLikeFixture();
@@ -560,10 +560,10 @@ if (!existsSync(join(root, "packages/mcp"))) {
     env: {
       ...hostedCleanEnv(extracted.dest),
       PATH: `${dirname(process.execPath)}:/usr/bin:/bin:/usr/local/bin`,
-      PRAXIS_SKIP_DOTENV: "1",
-      PRAXIS_GITHUB_TOKEN: "test-token-not-a-real-pat",
-      PRAXIS_GITHUB_API_URL: mock.apiUrl,
-      PRAXIS_GIT_PROVIDER: "github",
+      FLAGRIDGE_SKIP_DOTENV: "1",
+      FLAGRIDGE_GITHUB_TOKEN: "test-token-not-a-real-pat",
+      FLAGRIDGE_GITHUB_API_URL: mock.apiUrl,
+      FLAGRIDGE_GIT_PROVIDER: "github",
       GIT_TERMINAL_PROMPT: "0",
       GIT_SSH_COMMAND: "false",
     },
@@ -573,9 +573,9 @@ if (!existsSync(join(root, "packages/mcp"))) {
   });
   try {
     const call = async (name, args) => parseDoctorEnvelope(await session.client.callTool({ name, arguments: args }));
-    const st = await call("praxis_developer_git_status", { workPackage: WP, repo: fixture.repo });
+    const st = await call("flagridge_developer_git_status", { workPackage: WP, repo: fixture.repo });
     if (!st?.ok) fail(`MCPB status ${JSON.stringify(st)}`);
-    const bp = await call("praxis_developer_git_publish_preview", {
+    const bp = await call("flagridge_developer_git_publish_preview", {
       workPackage: WP,
       repo: fixture.repo,
       mode: "baseline",
@@ -583,7 +583,7 @@ if (!existsSync(join(root, "packages/mcp"))) {
     });
     if (!bp?.ok || bp.data?.targetRemoteBranch !== "main") fail(`MCPB baseline preview ${JSON.stringify(bp)}`);
     if (bp.data?.refspec !== `${fixture.baselineSha}:refs/heads/main`) fail("MCPB refspec");
-    const ba = await call("praxis_developer_git_publish", {
+    const ba = await call("flagridge_developer_git_publish", {
       workPackage: WP,
       repo: fixture.repo,
       mode: "baseline",
@@ -593,25 +593,25 @@ if (!existsSync(join(root, "packages/mcp"))) {
     if (!ba?.ok || ba.data?.ok === false) fail(`MCPB baseline apply ${JSON.stringify(ba)}`);
     if (git(bare, ["rev-parse", "refs/heads/main"]).stdout !== fixture.baselineSha) fail("MCPB remote main");
     if (git(bare, ["show-ref", "--heads"]).stdout.includes("refs/heads/master")) fail("MCPB created master");
-    const fp = await call("praxis_developer_git_preview", {
+    const fp = await call("flagridge_developer_git_preview", {
       workPackage: WP,
       repo: fixture.repo,
     });
     if (!fp?.ok || !fp.data?.previewFingerprint) fail("MCPB feature preview");
-    const fc = await call("praxis_developer_git_commit", {
+    const fc = await call("flagridge_developer_git_commit", {
       workPackage: WP,
       repo: fixture.repo,
       confirmation: "YES",
       previewFingerprint: fp.data.previewFingerprint,
     });
     if (!fc?.ok || fc.data?.ok === false) fail(`MCPB commit ${JSON.stringify(fc)}`);
-    const pp = await call("praxis_developer_git_publish_preview", {
+    const pp = await call("flagridge_developer_git_publish_preview", {
       workPackage: WP,
       repo: fixture.repo,
       mode: "branch",
       provider: "github",
     });
-    const pb = await call("praxis_developer_git_publish", {
+    const pb = await call("flagridge_developer_git_publish", {
       workPackage: WP,
       repo: fixture.repo,
       mode: "branch",
@@ -619,13 +619,13 @@ if (!existsSync(join(root, "packages/mcp"))) {
       previewFingerprint: pp.data.previewFingerprint,
     });
     if (!pb?.ok || pb.data?.ok === false) fail(`MCPB feature push ${JSON.stringify(pb)}`);
-    const mrp = await call("praxis_developer_git_merge_request_preview", {
+    const mrp = await call("flagridge_developer_git_merge_request_preview", {
       workPackage: WP,
       repo: fixture.repo,
       provider: "github",
     });
     if (mrp.data?.targetBranch !== "main") fail("MCPB PR base");
-    const mr = await call("praxis_developer_git_merge_request", {
+    const mr = await call("flagridge_developer_git_merge_request", {
       workPackage: WP,
       repo: fixture.repo,
       confirmation: "YES",
@@ -634,7 +634,7 @@ if (!existsSync(join(root, "packages/mcp"))) {
     });
     if (!mr?.ok || mr.data?.ok === false) fail(`MCPB PR ${JSON.stringify(mr)}`);
     if (mr.data?.pullRequestBase !== "main") fail("MCPB PR base field");
-    const ds = await call("praxis_developer_git_delivery_status", { workPackage: WP, repo: fixture.repo });
+    const ds = await call("flagridge_developer_git_delivery_status", { workPackage: WP, repo: fixture.repo });
     if (ds.data?.journal?.ciStatus === "success") fail("MCPB fake CI");
     const dump = JSON.stringify({ st, bp, ba, fp, fc, pp, pb, mrp, mr, ds });
     if (/github_pat_|ghp_[A-Za-z0-9]{10,}|ATATT3x/.test(dump)) fail("MCPB leaked token");

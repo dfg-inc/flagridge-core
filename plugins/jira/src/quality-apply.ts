@@ -22,9 +22,9 @@ import {
   upsertWriteOp,
 } from "./write-journal.js";
 
-export const QUALITY_COMMENT_MARK = "Praxis: Quality report";
-export const QUALITY_COMMENT_PROP = "praxis.qualityCommentId";
-export const QUALITY_APPLIED_REVIEW_PROP = "praxis.qualityAppliedReviewId";
+export const QUALITY_COMMENT_MARK = "Flagridge: Quality report";
+export const QUALITY_COMMENT_PROP = "flagridge.qualityCommentId";
+export const QUALITY_APPLIED_REVIEW_PROP = "flagridge.qualityAppliedReviewId";
 
 export class QualityApplyError extends Error {
   readonly code: string;
@@ -172,7 +172,7 @@ export function qualityEvidencePath(repo: string, workPackageId: string): string
 }
 
 export function qualityEvidenceSidecarPath(repo: string, workPackageId: string): string {
-  return join(repo, ".praxis-jira", "quality", `${workPackageId}.review.json`);
+  return join(repo, ".flagridge-jira", "quality", `${workPackageId}.review.json`);
 }
 
 export function qualityApplyPreviewPath(repo: string, workPackageId: string): string {
@@ -282,7 +282,7 @@ export async function previewQualityApply(opts: {
   }
   const wpKey = evidence.jiraWorkPackageKey;
   const issue = await opts.provider.getIssue(wpKey);
-  const praxisState = await opts.provider.readPraxisState<{ qualityState?: unknown }>(wpKey);
+  const flagridgeState = await opts.provider.readFlagridgeState<{ qualityState?: unknown }>(wpKey);
   const meta = await opts.provider.discoverMetadata();
   const actions: QualityApplyAction[] = [];
   const passed = evidence.verdict === "PASSED";
@@ -292,7 +292,7 @@ export async function previewQualityApply(opts: {
     workPackageId: evidence.workPackageId,
   };
 
-  actions.push(propertyAction(wpKey, "praxis.qualityReport", reportSummary));
+  actions.push(propertyAction(wpKey, "flagridge.qualityReport", reportSummary));
   actions.push(propertyAction(wpKey, QUALITY_APPLIED_REVIEW_PROP, evidence.reviewId));
   actions.push({
     id: `comment:${wpKey}:${evidence.reviewId}`,
@@ -338,7 +338,7 @@ export async function previewQualityApply(opts: {
       id: `state:${wpKey}:approved`,
       kind: "state",
       issueKey: wpKey,
-      operation: "writePraxisState qualityState=approved",
+      operation: "writeFlagridgeState qualityState=approved",
       intendedValue: { qualityState: "approved", reviewId: evidence.reviewId, lifecycle: "qa-passed" },
       idempotent: true,
     });
@@ -407,7 +407,7 @@ export async function previewQualityApply(opts: {
     }),
     currentStatus: issue.status,
     currentStatusCategory: issue.statusCategory,
-    currentQualityState: praxisState?.qualityState,
+    currentQualityState: flagridgeState?.qualityState,
     actions,
     bugsProposed: bugs.length,
   };
@@ -488,7 +488,7 @@ async function preflightApprovedJira(opts: {
 }): Promise<void> {
   const wpKey = opts.plan.jiraWorkPackageKey;
   const issue = await opts.provider.getIssue(wpKey);
-  await opts.provider.readPraxisState(wpKey);
+  await opts.provider.readFlagridgeState(wpKey);
   const transition = opts.plan.actions.find((a) => a.kind === "transition");
   if (!transition || transition.alreadySatisfied) return;
 
@@ -620,7 +620,7 @@ export async function applyQualityReview(opts: {
   }
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_quality_apply",
+      action: "flagridge_quality_apply",
       operation: "external_state_change",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -731,7 +731,7 @@ export async function applyQualityReview(opts: {
 
       if (action.kind === "property" && action.propertyKey) {
         const value =
-          action.propertyKey === "praxis.qualityReport"
+          action.propertyKey === "flagridge.qualityReport"
             ? {
                 reviewId: evidence.reviewId,
                 verdict: evidence.verdict,
@@ -790,8 +790,8 @@ export async function applyQualityReview(opts: {
           errors.push("refusing qualityState=approved before the approved transition succeeds");
           return persistPartial({ code: "QUALITY_APPLY_INCOMPLETE" });
         }
-        const prev = (await opts.provider.readPraxisState<Record<string, unknown>>(wpKey)) ?? {};
-        await opts.provider.writePraxisState(wpKey, {
+        const prev = (await opts.provider.readFlagridgeState<Record<string, unknown>>(wpKey)) ?? {};
+        await opts.provider.writeFlagridgeState(wpKey, {
           ...prev,
           lifecycle: passed ? "qa-passed" : "qa-blocked",
           qualityState: passed ? "approved" : evidence.verdict === "FAILED" ? "failed" : "blocked",
@@ -846,7 +846,7 @@ export async function applyQualityReview(opts: {
           summary: action.bugSummary ?? "Quality finding",
           issueType: opts.provider.config.bugType,
           issueTypeId: meta.bugTypeId,
-          labels: ["praxis-managed", "praxis-blocking"],
+          labels: ["flagridge-managed", "flagridge-blocking"],
           description: opts.provider.renderDescription(
             headingParagraphs([
               { heading: "Work Package", body: wpKey },
@@ -856,9 +856,9 @@ export async function applyQualityReview(opts: {
           ),
         });
         await opts.provider.setIssueProperty(created.key, ARTIFACT_PROP, `bug:${action.bugFingerprint}`);
-        await opts.provider.setIssueProperty(created.key, "praxis.managed", true);
-        await opts.provider.setIssueProperty(created.key, "praxis.role", "qa");
-        await opts.provider.setIssueProperty(created.key, "praxis.blocking", true);
+        await opts.provider.setIssueProperty(created.key, "flagridge.managed", true);
+        await opts.provider.setIssueProperty(created.key, "flagridge.role", "qa");
+        await opts.provider.setIssueProperty(created.key, "flagridge.blocking", true);
         await opts.provider.createIssueLink(wpKey, created.key, "Relates");
         const story = evidence.canonicalStoryKeys?.[0];
         if (story) await opts.provider.createIssueLink(story, created.key, "Relates");
@@ -906,10 +906,10 @@ export async function applyQualityReview(opts: {
   }
 
   const issue = await opts.provider.getIssue(wpKey);
-  const praxisState = await opts.provider.readPraxisState<{ qualityState?: string }>(wpKey);
+  const flagridgeState = await opts.provider.readFlagridgeState<{ qualityState?: string }>(wpKey);
   const appliedProp = await opts.provider.getIssueProperty<unknown>(wpKey, QUALITY_APPLIED_REVIEW_PROP);
   jiraTransitioned = !passed || issue.statusCategory === "done" || Boolean(transitionAction?.alreadySatisfied);
-  const jiraApproved = !passed || praxisState?.qualityState === "approved";
+  const jiraApproved = !passed || flagridgeState?.qualityState === "approved";
   const appliedIdOk = Number(appliedProp) === evidence.reviewId || appliedProp === evidence.reviewId;
   const manifest = resolveLocalWorkPackage(opts.repo, evidence.workPackageId);
   const manifestState = manifest

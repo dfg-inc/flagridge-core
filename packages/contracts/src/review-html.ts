@@ -96,7 +96,7 @@ textarea.reqtext:hover,textarea.reqtext:focus{border-color:var(--line);backgroun
 
 const SCRIPT = `
 (function(){
-var D=JSON.parse(document.getElementById('praxis-data').textContent);
+var D=JSON.parse(document.getElementById('flagridge-data').textContent);
 var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 function toast(t,bad){var e=$('#toast');e.textContent=t;e.style.color=bad?'var(--bad)':'var(--ok)'}
@@ -104,7 +104,7 @@ function val(el){return el?el.value.trim():''}
 function num(el){return parseInt(el.getAttribute('data-rev'),10)}
 function markOf(root,name){var c=$('input[name="'+name+'"]:checked',root);return c?c.value:null}
 function collect(){
-  var s={contract:'praxis.review.submission',version:1,reviewId:D.reviewId,view:D.view,workItemId:D.workItemId,baseFingerprint:D.baseFingerprint,baseStamp:D.baseStamp,baseState:D.baseState,submittedAt:new Date().toISOString()};
+  var s={contract:'flagridge.review.submission',version:1,reviewId:D.reviewId,view:D.view,workItemId:D.workItemId,baseFingerprint:D.baseFingerprint,baseStamp:D.baseStamp,baseState:D.baseState,submittedAt:new Date().toISOString()};
   if(D.view==='requirements'){
     var reqs=[];
     $$('[data-req]').forEach(function(card){
@@ -176,14 +176,14 @@ $('#btn-save').addEventListener('click',function(){
   var noReason=$$('[data-gap]').filter(function(g){var c=$('[data-f=waive]',g);return c&&c.checked&&val($('[data-f=waive-reason]',g)).length<3});
   if(noReason.length){toast('Give a reason (at least 3 characters) for each gap you waive.',true);return}
   var s=collect();var text=summary(s);
-  if(!D.saveUrl){showOut(text);toast('No live connection: copy or download the decisions and give them to Claude: it records them with praxis_review_apply after you approve them in the dialog.',false);return}
+  if(!D.saveUrl){showOut(text);toast('No live connection: copy or download the decisions and give them to Claude: it records them with flagridge_review_apply after you approve them in the dialog.',false);return}
   toast('Saving...',false);
-  fetch(D.saveUrl,{method:'POST',headers:{'content-type':'application/json','x-praxis-review-token':D.token||''},body:JSON.stringify(s)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){
+  fetch(D.saveUrl,{method:'POST',headers:{'content-type':'application/json','x-flagridge-review-token':D.token||''},body:JSON.stringify(s)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){
     if(!x.ok){showOut(text);toast('Not saved ('+(x.j&&x.j.error||'error')+'). Decisions are below: copy them to Claude.',true);return}
     if(x.j.handedOver){var hc=(x.j.conflicts||[]).length;toast((hc?('NOT sent, '+hc+' conflict(s) - this page is out of date: '+x.j.conflicts.map(function(k){return k.item+' ('+k.reason+')'}).join('; ')+'. Reload the page to see the current state, then decide again. The rest is handed over: '):'Handed over: ')+'nothing is recorded yet. Tell Claude to apply the review: your client then shows these exact decisions in its approval dialog, and only your answer there records them.',hc>0);return}
     var c=(x.j.conflicts||[]).length;
     toast(c?('Saved: '+(x.j.applied||0)+' change(s) applied. NOT saved, '+c+' conflict(s) - this page is out of date: '+x.j.conflicts.map(function(k){return k.item+' ('+k.reason+')'}).join('; ')+'. Reload the page to see the current state, then decide again.'):('Saved: '+(x.j.applied||0)+' change(s) applied. Reload to see the new revision.'),c>0);
-  }).catch(function(){showOut(text);toast('Cannot reach Praxis (the review session ended). Decisions are below: copy them to Claude.',true)})
+  }).catch(function(){showOut(text);toast('Cannot reach Flagridge (the review session ended). Decisions are below: copy them to Claude.',true)})
 });
 $('#btn-copy').addEventListener('click',function(){var t=summary(collect());showOut(t);if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('Copied.',false)},function(){toast('Select and copy the text below.',false)})}else toast('Select and copy the text below.',false)});
 $('#btn-download').addEventListener('click',function(){var t=summary(collect());var b=new Blob([t],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=D.view+'-review-'+D.workItemId+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},0)});
@@ -221,13 +221,13 @@ function shell(state: WorkflowState, view: ReviewView, title: string, body: stri
 <title>${esc(title)}</title><style>${CSS}</style></head>
 <body><main${wide ? ' class="wide"' : ""}>
 <h1>${esc(title)}</h1>
-<p class="meta">Work item ${esc(state.workItem.id)} · ${esc(state.workItem.title)} · phase ${esc(state.phase)}${options.generatedAt ? ` · generated ${esc(options.generatedAt)}` : ""}. This page records decisions; the workflow state in Praxis is the source of truth.</p>
+<p class="meta">Work item ${esc(state.workItem.id)} · ${esc(state.workItem.title)} · phase ${esc(state.phase)}${options.generatedAt ? ` · generated ${esc(options.generatedAt)}` : ""}. This page records decisions; the workflow state in Flagridge is the source of truth.</p>
 ${body}
 <div id="out"><p class="meta">Decisions (give this to Claude if the page could not save them):</p><textarea readonly aria-label="Decisions"></textarea></div>
 </main>
 <div class="bar" role="region" aria-label="Actions">${barExtra}<span class="grow" id="toast" role="status" aria-live="polite"></span>
 <button id="btn-copy" type="button">Copy decisions</button><button id="btn-download" type="button">Download</button><button id="btn-save" class="primary" type="button">Send for approval</button></div>
-<script type="application/json" id="praxis-data">${jsonForScript(payload)}</script>
+<script type="application/json" id="flagridge-data">${jsonForScript(payload)}</script>
 <script>${SCRIPT}</script>
 </body></html>`;
 }
@@ -246,7 +246,7 @@ function marks(name: string, current: string, labels = { accepted: "Accept", rej
 function integrityBanner(rawState: WorkflowState, kinds: readonly SubjectKind[]): string {
   const untrusted = outstandingIntegrity(rawState).filter((s) => kinds.includes(s.kind));
   if (untrusted.length === 0) return "";
-  return `<div class="stale" data-integrity><strong>${untrusted.length} acceptance(s) in this work item are not backed by a Praxis decision record on this computer.</strong> They are shown as undecided: decide them again if you agree. ${untrusted
+  return `<div class="stale" data-integrity><strong>${untrusted.length} acceptance(s) in this work item are not backed by a Flagridge decision record on this computer.</strong> They are shown as undecided: decide them again if you agree. ${untrusted
     .slice(0, 12)
     .map((s) => `${esc(s.label)} (${esc(s.status)})`)
     .join("; ")}${untrusted.length > 12 ? "; ..." : ""}</div>`;

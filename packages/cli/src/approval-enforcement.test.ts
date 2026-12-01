@@ -2,11 +2,11 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decisionLogPath, withApprovalChannel, type ApprovalRequest, type AskAnswer, type UserApprovalChannel } from "@praxis/contracts";
+import { decisionLogPath, withApprovalChannel, type ApprovalRequest, type AskAnswer, type UserApprovalChannel } from "@flagridge/contracts";
 import { projectInitApplyOp } from "./operations.js";
 
 function repo() {
-  return mkdtempSync(join(tmpdir(), "praxis-guard-"));
+  return mkdtempSync(join(tmpdir(), "flagridge-guard-"));
 }
 
 function channel(answer: AskAnswer, seen: ApprovalRequest[] = []): UserApprovalChannel {
@@ -36,7 +36,7 @@ describe("a protected action runs only after the user approves it", () => {
     expect(result.wrote).toBe(true);
     expect(existsSync(join(root, ".project"))).toBe(true);
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toMatchObject({ action: "praxis_project_init_apply", kind: "development_action" });
+    expect(seen[0]).toMatchObject({ action: "flagridge_project_init_apply", kind: "development_action" });
     // the user is shown the exact file that will be written, not a label
     expect(seen[0]!.description).toContain(`Creates ${join(root, ".project")} with exactly this content`);
     expect(seen[0]!.description).toMatch(/requirementsFormat: user-story-gherkin/);
@@ -66,9 +66,9 @@ describe("a protected action runs only after the user approves it", () => {
     const error = await projectInitApplyOp({ repo: root, confirmation: "YES" }).catch((e) => e);
     expect(error).toMatchObject({ code: "APPROVAL_CLIENT_UI_REQUIRED" });
     expect(error.message).toMatch(/NOT executed/);
-    expect(error.details).toMatchObject({ executed: false, preview: { action: "praxis_project_init_apply" } });
+    expect(error.details).toMatchObject({ executed: false, preview: { action: "flagridge_project_init_apply" } });
     expect(existsSync(join(root, ".project"))).toBe(false);
-    expect(existsSync(join(root, ".praxis"))).toBe(false); // the journal is not in the repository
+    expect(existsSync(join(root, ".flagridge"))).toBe(false); // the journal is not in the repository
     // nobody could be asked, so nobody decided
     expect(log(root).at(-1)).toMatchObject({ decision: "unavailable", decidedBy: "nobody", channel: "none" });
   });

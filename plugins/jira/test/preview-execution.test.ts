@@ -11,7 +11,7 @@ import {
 import { collectEpicStatus } from "../src/workflows.js";
 import { architectPlanEpic, baAnalyzeEpic } from "./permit-mutation.js";
 import type { JiraConfig } from "../src/config.js";
-import { PRAXIS_ISSUE_PROPERTIES } from "../src/provider.js";
+import { FLAGRIDGE_ISSUE_PROPERTIES } from "../src/provider.js";
 
 function cfg(): JiraConfig {
   return {
@@ -43,11 +43,11 @@ function countingFetch(inner: typeof fetch) {
   return { fetchImpl, calls };
 }
 
-function alpha31LoadPraxisProperties(listed: string[]): string[] {
+function alpha31LoadFlagridgeProperties(listed: string[]): string[] {
   return [
     ...new Set([
-      ...PRAXIS_ISSUE_PROPERTIES,
-      ...listed.filter((n) => n.startsWith("praxis.")),
+      ...FLAGRIDGE_ISSUE_PROPERTIES,
+      ...listed.filter((n) => n.startsWith("flagridge.")),
     ]),
   ];
 }
@@ -98,7 +98,7 @@ function seedProjectAndWp(repo: string) {
     join(dir, "architect-developer.handoff.json"),
     `${JSON.stringify({ contract: "architect.developer.handoff", version: "1.0.0", workPackageId: "WP-20260914-002" }, null, 2)}\n`,
   );
-  const proposalDir = join(repo, ".praxis-jira", "proposals");
+  const proposalDir = join(repo, ".flagridge-jira", "proposals");
   mkdirSync(proposalDir, { recursive: true });
   writeFileSync(
     join(proposalDir, "PRX-1.json"),
@@ -137,7 +137,7 @@ async function seedLiveLikeState(fetchImpl: typeof fetch) {
     summary: "[DUPLICATE — superseded by PRX-3] Counter library: add reset()",
     issueType: "Story",
     parentKey: epic.key,
-    labels: ["praxis-duplicate"],
+    labels: ["flagridge-duplicate"],
   });
   const canon = await provider.createIssue({
     summary: STORY.summary,
@@ -145,13 +145,13 @@ async function seedLiveLikeState(fetchImpl: typeof fetch) {
     parentKey: epic.key,
     description: "User Story\nAcceptance Criteria\nRequirement IDs\nE2-FR1",
   });
-  await provider.setIssueProperty(dup.key, "praxis.superseded", true);
-  await provider.setIssueProperty(dup.key, "praxis.supersededBy", canon.key);
-  await provider.setIssueProperty(canon.key, "praxis.artifactId", `ba:${epic.key}:E2-FR1`);
-  await provider.setIssueProperty(canon.key, "praxis.managed", true);
-  await provider.setIssueProperty(canon.key, "praxis.role", "ba");
-  await provider.setIssueProperty(canon.key, "praxis.contentFingerprint", storyFingerprint(STORY));
-  await provider.setIssueProperty(epic.key, "praxis.baHandoff", {
+  await provider.setIssueProperty(dup.key, "flagridge.superseded", true);
+  await provider.setIssueProperty(dup.key, "flagridge.supersededBy", canon.key);
+  await provider.setIssueProperty(canon.key, "flagridge.artifactId", `ba:${epic.key}:E2-FR1`);
+  await provider.setIssueProperty(canon.key, "flagridge.managed", true);
+  await provider.setIssueProperty(canon.key, "flagridge.role", "ba");
+  await provider.setIssueProperty(canon.key, "flagridge.contentFingerprint", storyFingerprint(STORY));
+  await provider.setIssueProperty(epic.key, "flagridge.baHandoff", {
     contract: "jira.ba.architect.handoff",
     version: "1.0.0",
     epicKey: epic.key,
@@ -174,10 +174,10 @@ async function seedLiveLikeState(fetchImpl: typeof fetch) {
 
 describe("alpha.31 vs alpha.32 preview execution", () => {
   it("old property hydration unions 14 keys even when list succeeds", () => {
-    const listed = ["praxis.artifactId", "praxis.managed", "praxis.baHandoff"];
-    const wanted = alpha31LoadPraxisProperties(listed);
-    expect(wanted.length).toBeGreaterThanOrEqual(PRAXIS_ISSUE_PROPERTIES.length);
-    expect(wanted).toEqual(expect.arrayContaining([...PRAXIS_ISSUE_PROPERTIES]));
+    const listed = ["flagridge.artifactId", "flagridge.managed", "flagridge.baHandoff"];
+    const wanted = alpha31LoadFlagridgeProperties(listed);
+    expect(wanted.length).toBeGreaterThanOrEqual(FLAGRIDGE_ISSUE_PROPERTIES.length);
+    expect(wanted).toEqual(expect.arrayContaining([...FLAGRIDGE_ISSUE_PROPERTIES]));
   });
 
   it("alpha.31 sequential 14-key hydration exceeds preview budget; alpha.32 does not", async () => {
@@ -185,7 +185,7 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
     const mock = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
     const counted = countingFetch(mock);
     const seeded = await seedLiveLikeState(counted.fetchImpl);
-    const repo = mkdtempSync(join(tmpdir(), "praxis-preview-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-preview-"));
     seedProjectAndWp(repo);
     counted.calls.length = 0;
     const t0 = Date.now();
@@ -229,7 +229,7 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
     expect(archMs).toBeLessThan(5000);
 
     const issues = 3;
-    const alpha31GetsPerHydrate = 1 + PRAXIS_ISSUE_PROPERTIES.length;
+    const alpha31GetsPerHydrate = 1 + FLAGRIDGE_ISSUE_PROPERTIES.length;
     const alpha31Passes = 4;
     const alpha31ProjectedGets = issues * alpha31GetsPerHydrate * alpha31Passes;
     const rttMs = 200;
@@ -240,12 +240,12 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
     expect(archGets).toBeLessThan(40);
   });
 
-  it("preview does not write local canon, Jira, or .praxis-jira/previews", async () => {
+  it("preview does not write local canon, Jira, or .flagridge-jira/previews", async () => {
     const state = createMockJiraState();
     const mock = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
     const counted = countingFetch(mock);
     const seeded = await seedLiveLikeState(counted.fetchImpl);
-    const repo = mkdtempSync(join(tmpdir(), "praxis-preview-nowrite-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-preview-nowrite-"));
     seedProjectAndWp(repo);
     const beforeIssueCount = state.createIssueCount;
     counted.calls.length = 0;
@@ -263,9 +263,9 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
     });
     expect(state.createIssueCount).toBe(beforeIssueCount);
     expect(counted.calls.every((c) => c.method === "GET" || c.method === "HEAD" || c.method === "POST" && c.url.includes("/search"))).toBe(true);
-    expect(existsSync(join(repo, ".praxis-jira", "previews"))).toBe(false);
+    expect(existsSync(join(repo, ".flagridge-jira", "previews"))).toBe(false);
     expect(existsSync(join(repo, "work-packages", "WP-20260914-002", "manifest.json"))).toBe(false);
-    const handoffDir = join(repo, ".praxis-jira", "handoffs");
+    const handoffDir = join(repo, ".flagridge-jira", "handoffs");
     if (existsSync(handoffDir)) {
       expect(readdirSync(handoffDir)).toEqual([]);
     }
@@ -308,7 +308,7 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
       fetchImpl: hung,
       timeoutMs: 200,
     });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-preview-abort-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-preview-abort-"));
     seedProjectAndWp(repo);
     await expect(
       baAnalyzeEpic({ provider, epicKey: "PRX-1", repo, dryRun: true }),
@@ -320,7 +320,7 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const epic = await healthy.createIssue({ summary: "E", issueType: "Epic" });
-    const emptyRepo = mkdtempSync(join(tmpdir(), "praxis-preview-abort-empty-"));
+    const emptyRepo = mkdtempSync(join(tmpdir(), "flagridge-preview-abort-empty-"));
     const missing = await baAnalyzeEpic({
       provider: healthy,
       epicKey: epic.key,
@@ -332,5 +332,5 @@ describe("alpha.31 vs alpha.32 preview execution", () => {
 });
 
 function issuesBudget(): number {
-  return 3 * (1 + PRAXIS_ISSUE_PROPERTIES.length) * 4;
+  return 3 * (1 + FLAGRIDGE_ISSUE_PROPERTIES.length) * 4;
 }

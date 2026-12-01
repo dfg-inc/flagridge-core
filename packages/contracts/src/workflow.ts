@@ -127,7 +127,7 @@ export const WorkItemSchema = z.object({
   jiraIssueKey: z.string().min(1).optional(),
   /** Tracker that owns the external record. Local work leaves this unset. */
   provider: WorkTrackingProviderSchema.optional(),
-  /** External record id (Jira id). Not the Praxis id. */
+  /** External record id (Jira id). Not the Flagridge id. */
   externalId: z.string().min(1).optional(),
   /** Human-facing external number (PROJ-1, STR0001234). */
   externalNumber: z.string().min(1).optional(),
@@ -204,7 +204,7 @@ export const ArtifactRefSchema = z.object({
 });
 
 export const RoleHandoffSchema = z.object({
-  contract: z.literal("praxis.role.handoff"),
+  contract: z.literal("flagridge.role.handoff"),
   version: z.enum(SUPPORTED_WORKFLOW_VERSIONS),
   workflowId: z.string().min(1),
   workItemId: z.string().min(1),
@@ -295,7 +295,7 @@ export const CapabilitySchema = z.object({
 export type Capability = z.infer<typeof CapabilitySchema>;
 
 export const WorkflowStateSchema = z.object({
-  contract: z.literal("praxis.workflow.state"),
+  contract: z.literal("flagridge.workflow.state"),
   version: z.enum(SUPPORTED_WORKFLOW_VERSIONS),
   workflowId: z.string().min(1),
   projectId: z.string().min(1),
@@ -443,7 +443,7 @@ export function openLocalWorkflow(input: {
   const workItemId = workItemIdFor(input.title, input.sequence ?? 1);
   const workflowId = `WF-${workItemId}`;
   return WorkflowStateSchema.parse({
-    contract: "praxis.workflow.state",
+    contract: "flagridge.workflow.state",
     version: WORKFLOW_CONTRACT_VERSION,
     workflowId,
     projectId: input.projectId,
@@ -603,9 +603,9 @@ export function humanActRequest(state: WorkflowState, command: WorkflowCommand):
     const story = state.stories.find((item) => item.id === command.id && item.status !== "superseded");
     if (!story) return null;
     const contentFingerprint = storyContentFingerprint(story);
-    // refused at preview, before the user is asked: a client reads the current revision and fingerprint (praxis_workflow_inspect, view stories) instead of guessing one
-    if (story.revision !== command.revision) throw new WorkflowError("STORY_REVISION", `story ${command.id} is at revision ${story.revision}, not ${command.revision}: read the current revision and contentFingerprint with praxis_workflow_inspect (view stories)`);
-    if (contentFingerprint !== command.contentFingerprint) throw new WorkflowError("STORY_FINGERPRINT", `story ${command.id} content is not the revision the fingerprint was taken from: read the current contentFingerprint with praxis_workflow_inspect (view stories)`);
+    // refused at preview, before the user is asked: a client reads the current revision and fingerprint (flagridge_workflow_inspect, view stories) instead of guessing one
+    if (story.revision !== command.revision) throw new WorkflowError("STORY_REVISION", `story ${command.id} is at revision ${story.revision}, not ${command.revision}: read the current revision and contentFingerprint with flagridge_workflow_inspect (view stories)`);
+    if (contentFingerprint !== command.contentFingerprint) throw new WorkflowError("STORY_FINGERPRINT", `story ${command.id} content is not the revision the fingerprint was taken from: read the current contentFingerprint with flagridge_workflow_inspect (view stories)`);
     const content = humanActContent("confirm-story", storyActSubject(story));
     return {
       action: "confirm-story",
@@ -638,8 +638,8 @@ export function humanActRequest(state: WorkflowState, command: WorkflowCommand):
     const decision = state.decisions.find((item) => item.id === command.id);
     if (!decision) return null;
     const contentFingerprint = decisionContentFingerprint(decision);
-    if (decision.revision !== command.revision) throw new WorkflowError("DECISION_REVISION", `decision ${command.id} is at revision ${decision.revision}, not ${command.revision}: read the current revision and contentFingerprint with praxis_workflow_inspect (view decisions)`);
-    if (contentFingerprint !== command.contentFingerprint) throw new WorkflowError("DECISION_FINGERPRINT", `decision ${command.id} content is not the revision the fingerprint was taken from: read the current contentFingerprint with praxis_workflow_inspect (view decisions)`);
+    if (decision.revision !== command.revision) throw new WorkflowError("DECISION_REVISION", `decision ${command.id} is at revision ${decision.revision}, not ${command.revision}: read the current revision and contentFingerprint with flagridge_workflow_inspect (view decisions)`);
+    if (contentFingerprint !== command.contentFingerprint) throw new WorkflowError("DECISION_FINGERPRINT", `decision ${command.id} content is not the revision the fingerprint was taken from: read the current contentFingerprint with flagridge_workflow_inspect (view decisions)`);
     const content = humanActContent("confirm-decision", decisionActSubject(decision));
     return {
       action: "confirm-decision",
@@ -784,7 +784,7 @@ export function storyContentFingerprint(story: {
 
 export function exportWorkflowSnapshot(state: WorkflowState) {
   return {
-    contract: "praxis.workflow.snapshot" as const,
+    contract: "flagridge.workflow.snapshot" as const,
     version: WORKFLOW_CONTRACT_VERSION,
     workflowId: state.workflowId,
     decisions: state.decisions.map((decision) => ({ ...decision })),
@@ -865,7 +865,7 @@ export function createHandoff(
   const existing = state.handoffs.find((h) => h.fingerprint === fingerprint);
   if (existing) return { state, handoff: existing, duplicate: true };
   const handoff = RoleHandoffSchema.parse({
-    contract: "praxis.role.handoff",
+    contract: "flagridge.role.handoff",
     version: WORKFLOW_CONTRACT_VERSION,
     ...body,
     handoffId: `HO-${state.handoffs.length + 1}`,
@@ -1789,7 +1789,7 @@ function applyWorkflowCommandCore(
   if (command.action === "verify-stories" || command.action === "prepare-fix") {
     throw new WorkflowError(
       "EXECUTION_REQUIRED",
-      `${command.action} must run in Praxis Runtime so Quality executes the implementation`,
+      `${command.action} must run in Flagridge Runtime so Quality executes the implementation`,
     );
   }
   if (command.action === "locate-repositories") {

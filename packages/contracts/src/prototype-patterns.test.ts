@@ -384,9 +384,9 @@ const CUSTOM: El = {
   filters: [{ param: "field", field: "field" }],
   custom: {
     reason: "A board with a column per field and drag-like cards: no structured element shows columns of cards.",
-    html: '<div id="cols"></div><p data-praxis-part="legend">Легенда</p>',
+    html: '<div id="cols"></div><p data-flagridge-part="legend">Легенда</p>',
     css: "#cols{display:flex;gap:8px}",
-    script: "praxis.onData=function(d){document.getElementById('cols').textContent=d.rows.notes.length+' notes'};var s='</script><b>still inside</b>';",
+    script: "flagridge.onData=function(d){document.getElementById('cols').textContent=d.rows.notes.length+' notes'};var s='</script><b>still inside</b>';",
     height: 300,
     parts: [
       { id: "legend", label: "Легенда доски", requirementIds: ["REQ-JRN-003"], acIds: ["REQ-JRN-003-AC-01"] },
@@ -419,10 +419,10 @@ describe("custom: a sandboxed part for patterns no element represents", () => {
     const srcdoc = frame.getAttribute("srcdoc") ?? "";
     expect(srcdoc.startsWith("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\"")).toBe(true);
     expect(srcdoc).not.toContain("t0k");
-    expect(srcdoc).not.toContain("praxis-data");
+    expect(srcdoc).not.toContain("flagridge-data");
     // the markup is never part of the page itself: only inside the frame's document (and once, as JSON data)
     expect(p.$("#cols")).toBeNull();
-    expect(p.html.split('data-praxis-part=\\"legend\\"').length - 1).toBe(1);
+    expect(p.html.split('data-flagridge-part=\\"legend\\"').length - 1).toBe(1);
     expect(p.$('[data-el="journal#board"]').getAttribute("data-tag")).toMatch(/^custom \(sandboxed\)/);
     // the page's own caption, outside the frame, says that nothing inside it can decide anything
     expect(p.$('[data-custom-cap="journal#board"]').textContent).toContain("they cannot save, comment or accept");
@@ -444,36 +444,36 @@ describe("custom: a sandboxed part for patterns no element represents", () => {
     const frame = p.$<HTMLIFrameElement>('iframe[data-frame="journal#board"]');
     const post = (data: unknown, source: unknown = frame.contentWindow) => p.w.dispatchEvent(new p.w.MessageEvent("message", { data, source: source as never }));
     const inspector = () => p.$("#pv-inspector").textContent ?? "";
-    post({ type: "praxis:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "legend" });
     expect(inspector()).toMatch(/Switch to Inspect/); // Preview: ignored
     p.mode("inspect");
-    post({ type: "praxis:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "legend" });
     expect(inspector()).toMatch(/Switch to Inspect/); // the frame does not have the focus: ignored
     frame.focus();
     // (a pick also needs the page's user activation, which jsdom does not model: Chrome checks it, see the runtime browser acceptance)
-    post({ type: "praxis:pick", part: "legend" }, p.w);
+    post({ type: "flagridge:pick", part: "legend" }, p.w);
     expect(inspector()).toMatch(/Switch to Inspect/); // not from the frame: ignored
-    post({ type: "praxis:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "legend" });
     expect(inspector()).toContain("Легенда доски");
     expect(inspector()).toContain("REQ-JRN-003-AC-01");
     expect(p.$('[data-el="journal#board"]').classList.contains("sel")).toBe(true);
-    post({ type: "praxis:pick", part: "nope" });
+    post({ type: "flagridge:pick", part: "nope" });
     expect(inspector()).toContain("Доска задач по полям"); // an undeclared part selects the element as a whole
     // a burst: four picks a second at most, the rest is dropped (the bucket started with four and two are used)
-    post({ type: "praxis:pick", part: "legend" });
-    post({ type: "praxis:pick", part: "nope" });
-    post({ type: "praxis:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "nope" });
+    post({ type: "flagridge:pick", part: "legend" });
     expect(inspector()).toContain("Доска задач по полям");
     expect(inspector()).not.toContain("Легенда доски");
     await new Promise((r) => setTimeout(r, 300));
-    expect(inspector()).toContain("Praxis does not check its behaviour or look");
+    expect(inspector()).toContain("Flagridge does not check its behaviour or look");
     p.mode("review");
     frame.focus();
-    post({ type: "praxis:pick", part: "legend" });
+    post({ type: "flagridge:pick", part: "legend" });
     expect(p.$('textarea[data-fb="journal#board@legend"]')).not.toBeNull();
     // nothing else a frame sends does anything: it cannot accept, save or comment for the person
-    post({ type: "praxis:accept" });
-    post({ type: "praxis:save", comment: "spoof" });
+    post({ type: "flagridge:accept" });
+    post({ type: "flagridge:save", comment: "spoof" });
     expect(p.$<HTMLInputElement>("#accept-proto").checked).toBe(false);
     expect(p.decisions().prototype).toEqual({ feedback: [], resolve: [], accept: false });
   });

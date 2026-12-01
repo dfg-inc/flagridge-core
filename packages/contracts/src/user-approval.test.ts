@@ -21,7 +21,7 @@ import {
 } from "./user-approval.js";
 
 const request = (over: Partial<ApprovalRequest> = {}): ApprovalRequest => ({
-  action: "praxis_developer_git_commit",
+  action: "flagridge_developer_git_commit",
   kind: "git_operation",
   summary: "Commit README.md on feature/x",
   description: "One commit with README.md",
@@ -46,7 +46,7 @@ describe("asking the user through the client", () => {
     expect(seen[0]!.description).toContain("README.md");
     expect(approval.assurance).toBe("client-ui");
     expect(approval.channel).toBe("client-elicitation");
-    expect(() => verifyUserApproval(approval, { action: "praxis_developer_git_commit", subject: "preview:sha256:aaaa" })).not.toThrow();
+    expect(() => verifyUserApproval(approval, { action: "flagridge_developer_git_commit", subject: "preview:sha256:aaaa" })).not.toThrow();
   });
 
   it("Reject and Dismiss stop the action, and are told apart", async () => {
@@ -121,7 +121,7 @@ describe("a client without a dialog: nothing protected runs", () => {
       expect(result.code, String(confirmation)).toBe("APPROVAL_CLIENT_UI_REQUIRED");
       expect(result.message).toMatch(/NOT executed/);
       expect(result.message).toMatch(/not accepted as approval/);
-      expect(result.details).toMatchObject({ executed: false, preview: { action: "praxis_developer_git_commit", summary: "Commit README.md on feature/x", description: "One commit with README.md" } });
+      expect(result.details).toMatchObject({ executed: false, preview: { action: "flagridge_developer_git_commit", summary: "Commit README.md on feature/x", description: "One commit with README.md" } });
     }
   });
 
@@ -137,12 +137,12 @@ describe("a client without a dialog: nothing protected runs", () => {
   });
 
   it("there is no unverified or strict mode any more", async () => {
-    process.env.PRAXIS_APPROVAL_STRICT = "0";
+    process.env.FLAGRIDGE_APPROVAL_STRICT = "0";
     try {
       const result = await obtainUserApproval(request(), { confirmation: "YES" }).catch((e) => e);
       expect(result.code).toBe("APPROVAL_CLIENT_UI_REQUIRED");
     } finally {
-      delete process.env.PRAXIS_APPROVAL_STRICT;
+      delete process.env.FLAGRIDGE_APPROVAL_STRICT;
     }
   });
 });
@@ -152,7 +152,7 @@ describe("an approval authorizes only what was shown", () => {
 
   it("another action, a changed subject, an old approval and a look-alike are all refused", () => {
     const approval = approved();
-    expect(() => verifyUserApproval(approval, { action: "praxis_developer_git_publish", subject: request().subject })).toThrow(/not praxis_developer_git_publish/);
+    expect(() => verifyUserApproval(approval, { action: "flagridge_developer_git_publish", subject: request().subject })).toThrow(/not flagridge_developer_git_publish/);
     expect(() => verifyUserApproval(approval, { action: request().action, subject: "preview:sha256:bbbb" })).toThrow(/content differs/);
     expect(() => verifyUserApproval(approval, { action: request().action, subject: request().subject, now: new Date(Date.now() + 11 * 60_000) })).toThrow(/too old/);
     expect(() => verifyUserApproval({ ...approval }, { action: request().action, subject: request().subject })).toThrow(/needs the user's approval/);
@@ -161,12 +161,12 @@ describe("an approval authorizes only what was shown", () => {
   });
 
   it("a test approval exists only under the test harness", () => {
-    const before = process.env.PRAXIS_TEST_APPROVALS;
-    delete process.env.PRAXIS_TEST_APPROVALS;
+    const before = process.env.FLAGRIDGE_TEST_APPROVALS;
+    delete process.env.FLAGRIDGE_TEST_APPROVALS;
     try {
       expect(() => createUserApproval({ request: request(), channel: "test" })).toThrow(/test harness/);
     } finally {
-      process.env.PRAXIS_TEST_APPROVALS = before;
+      process.env.FLAGRIDGE_TEST_APPROVALS = before;
     }
   });
 });
@@ -183,8 +183,8 @@ describe("writers run only inside an approved action", () => {
 });
 
 describe("decisions are journaled outside the repository", () => {
-  it("approved, rejected and refused decisions land in the user's Praxis home, not in the repository", async () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-decisions-"));
+  it("approved, rejected and refused decisions land in the user's Flagridge home, not in the repository", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-decisions-"));
     try {
       await withApprovalChannel(channel({ answer: "approve" }), () => obtainUserApproval(request(), { repo }));
       await withApprovalChannel(channel({ answer: "reject", reason: "not now" }), () => obtainUserApproval(request(), { repo })).catch(() => undefined);
@@ -195,11 +195,11 @@ describe("decisions are journaled outside the repository", () => {
       await withApprovalChannel(channel({ answer: "approve", journaled: true }), () => obtainUserApproval(request(), { repo }));
       const path = decisionLogPath(repo);
       expect(path.startsWith(repo)).toBe(false);
-      expect(existsSync(join(repo, ".praxis"))).toBe(false);
+      expect(existsSync(join(repo, ".flagridge"))).toBe(false);
       const rows = readFileSync(path, "utf8").trim().split("\n").map((l) => JSON.parse(l));
       // the approval the page already journaled at the click is not written a second time
       expect(rows.map((r) => r.decision)).toEqual(["approved", "rejected", "unavailable", "withdrawn", "dismissed", "auto-answered"]);
-      // the channel that answered, never "the user": Praxis cannot tell a person from automation driving that channel
+      // the channel that answered, never "the user": Flagridge cannot tell a person from automation driving that channel
       expect(rows.map((r) => r.decidedBy)).toEqual(["client-dialog", "client-dialog", "nobody", "agent", "client-dialog", "client"]);
       expect(rows.every((r) => r.personVerified === false && r.independentlyVerified === false)).toBe(true);
       expect(rows.every((r) => r.v === 2)).toBe(true);
@@ -220,7 +220,7 @@ describe("the result can say how each approval was obtained", () => {
       await obtainUserApproval(request());
       return approvalsGivenInThisCall().map((a) => [a.action, a.assurance]);
     });
-    expect(rows).toEqual([["praxis_developer_git_commit", "client-ui"]]);
+    expect(rows).toEqual([["flagridge_developer_git_commit", "client-ui"]]);
     expect(approvalsGivenInThisCall()).toEqual([]);
   });
 });

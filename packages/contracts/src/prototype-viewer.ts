@@ -166,17 +166,17 @@ details.pv-cov .covbody,details.pv-about .covbody{padding:0 14px 12px}
 export const CUSTOM_FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 const CUSTOM_FRAME_CSS = `:root{--pc-bg:var(--p-background,#fff);--pc-text:var(--p-text,#1d2330);--pc-primary:var(--p-primary,#2457d6);--pc-on-primary:var(--p-on-primary,#fff);--pc-danger:var(--p-danger,#b42318);--pc-surface:var(--p-surface,color-mix(in srgb,var(--pc-text) 4%,var(--pc-bg)));--pc-border:var(--p-border,color-mix(in srgb,var(--pc-text) 16%,var(--pc-bg)));--pc-muted:color-mix(in srgb,var(--pc-text) 62%,var(--pc-bg));--pc-r:var(--p-radius,8px);--pc-s:var(--p-space,8px)}
 *{box-sizing:border-box}html,body{margin:0;background:var(--pc-bg);color:var(--pc-text);font:14px/1.45 var(--p-font,system-ui,-apple-system,"Segoe UI",sans-serif)}
-html[data-praxis-mode=inspect] [data-praxis-part],html[data-praxis-mode=review] [data-praxis-part]{cursor:crosshair}
-html[data-praxis-mode=inspect] [data-praxis-part]:hover,html[data-praxis-mode=review] [data-praxis-part]:hover{outline:2px dashed var(--pc-primary);outline-offset:2px}
-[data-praxis-part].praxis-sel{outline:2px solid var(--pc-primary);outline-offset:2px}`;
+html[data-flagridge-mode=inspect] [data-flagridge-part],html[data-flagridge-mode=review] [data-flagridge-part]{cursor:crosshair}
+html[data-flagridge-mode=inspect] [data-flagridge-part]:hover,html[data-flagridge-mode=review] [data-flagridge-part]:hover{outline:2px dashed var(--pc-primary);outline-offset:2px}
+[data-flagridge-part].flagridge-sel{outline:2px solid var(--pc-primary);outline-offset:2px}`;
 /** Runs inside the frame before the part's own script: receives data and the mode, and in Inspect/Review reports which part was clicked. */
-const CUSTOM_FRAME_BRIDGE = `(function(){var mode='preview',sel='';var P=window.praxis={data:null,mode:mode,onData:null};
-function paint(){document.documentElement.setAttribute('data-praxis-mode',mode);Array.prototype.forEach.call(document.querySelectorAll('[data-praxis-part]'),function(n){n.classList.toggle('praxis-sel',n.getAttribute('data-praxis-part')===sel)})}
+const CUSTOM_FRAME_BRIDGE = `(function(){var mode='preview',sel='';var P=window.flagridge={data:null,mode:mode,onData:null};
+function paint(){document.documentElement.setAttribute('data-flagridge-mode',mode);Array.prototype.forEach.call(document.querySelectorAll('[data-flagridge-part]'),function(n){n.classList.toggle('flagridge-sel',n.getAttribute('data-flagridge-part')===sel)})}
 addEventListener('message',function(e){if(e.source!==parent)return;var m=e.data;if(!m||typeof m!=='object')return;
-if(m.type==='praxis:data'||m.type==='praxis:mode'){mode=P.mode=String(m.mode||'preview');sel=String(m.selected||'');paint()}
-if(m.type==='praxis:data'){P.data=m.data;try{if(typeof P.onData==='function')P.onData(m.data)}catch(err){console.error(err)}try{dispatchEvent(new CustomEvent('praxis:data',{detail:m.data}))}catch(err){}}});
-document.addEventListener('click',function(e){if(mode==='preview')return;e.preventDefault();e.stopPropagation();var t=e.target&&e.target.closest?e.target.closest('[data-praxis-part]'):null;parent.postMessage({type:'praxis:pick',part:t?t.getAttribute('data-praxis-part'):''},'*')},true);
-parent.postMessage({type:'praxis:ready'},'*')})();`;
+if(m.type==='flagridge:data'||m.type==='flagridge:mode'){mode=P.mode=String(m.mode||'preview');sel=String(m.selected||'');paint()}
+if(m.type==='flagridge:data'){P.data=m.data;try{if(typeof P.onData==='function')P.onData(m.data)}catch(err){console.error(err)}try{dispatchEvent(new CustomEvent('flagridge:data',{detail:m.data}))}catch(err){}}});
+document.addEventListener('click',function(e){if(mode==='preview')return;e.preventDefault();e.stopPropagation();var t=e.target&&e.target.closest?e.target.closest('[data-flagridge-part]'):null;parent.postMessage({type:'flagridge:pick',part:t?t.getAttribute('data-flagridge-part'):''},'*')},true);
+parent.postMessage({type:'flagridge:ready'},'*')})();`;
 /** Script text cannot close its own tag, so a part's "</script>" stays inside the frame's script. */
 const scriptText = (s: string) => s.replace(/<\/(script)/gi, "<\\/$1");
 const styleText = (s: string) => s.replace(/<\/(style)/gi, "<\\/$1");
@@ -348,7 +348,7 @@ function flushScroll(){pendingScroll.forEach(function(f){f.scrollTop=f.scrollHei
 // ---- custom: a sandboxed frame. It gets data by postMessage; the page never reads from it beyond a declared part id.
 function frameData(f){var el=f.el,rows={};if(el.collection)rows[el.collection]=clone(rowsFor(el));((el.custom&&el.custom.collections)||[]).forEach(function(id){if(!(id in rows))rows[id]=clone(live[id]||[])});var query=clone(defaults(f.scr));Object.keys(q).forEach(function(k){query[k]=q[k]});return {screen:f.scr.id,query:query,role:role,dataset:dsId,rows:rows}}
 function partOf(key){var i=String(sel||'').indexOf('@');return i>=0&&sel.slice(0,i)===key?sel.slice(i+1):''}
-function postFrame(f,type){try{f.frame.contentWindow.postMessage(type==='praxis:mode'?{type:type,mode:mode,selected:partOf(f.key)}:{type:'praxis:data',mode:mode,selected:partOf(f.key),data:frameData(f)},'*')}catch(e){}}
+function postFrame(f,type){try{f.frame.contentWindow.postMessage(type==='flagridge:mode'?{type:type,mode:mode,selected:partOf(f.key)}:{type:'flagridge:data',mode:mode,selected:partOf(f.key),data:frameData(f)},'*')}catch(e){}}
 function renderCustom(scr,el){
   var key=scr.id+'#'+el.id,doc=FRAMES[key];
   if(!el.custom||typeof doc!=='string')return emptyMsg('This custom part could not be loaded.');
@@ -356,7 +356,7 @@ function renderCustom(scr,el){
   // drawn by the page, outside the frame: whatever the part draws inside its box (a button that looks like Accept), it is not this page's
   var cap=h('div',{class:'pv-custom-cap','data-custom-cap':key},[h('strong',{},['Custom part, sandboxed.']),T(' Controls inside this box only simulate the interface: they cannot save, comment or accept. Use this page\'s own controls.')]);
   var f={key:key,el:el,scr:scr,frame:fr,cap:cap,tokens:4,at:0};liveFrames[key]=f;
-  fr.addEventListener('load',function(){postFrame(f,'praxis:data')});
+  fr.addEventListener('load',function(){postFrame(f,'flagridge:data')});
   fr.setAttribute('srcdoc',doc);
   return h('div',{},[cap,fr])
 }
@@ -466,7 +466,7 @@ function renderEl(scr,el){
   return wrap
 }
 // a search box only narrows the tables: the box itself is never rebuilt, so focus and caret stay where they are
-function refreshTables(){var scr=screenById(cur);if(!scr)return;$$('.el[data-kind=table],.el[data-kind=list],.el[data-kind=conversation]',host).forEach(function(w){var p=w.getAttribute('data-el').split('#');var el=scr.elements.filter(function(e){return e.id===p[1]})[0];if(el)w.replaceChild(el.kind==='conversation'?renderConversation(scr,el):renderTable(scr,el),w.firstChild)});flushScroll();Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'praxis:data')})}
+function refreshTables(){var scr=screenById(cur);if(!scr)return;$$('.el[data-kind=table],.el[data-kind=list],.el[data-kind=conversation]',host).forEach(function(w){var p=w.getAttribute('data-el').split('#');var el=scr.elements.filter(function(e){return e.id===p[1]})[0];if(el)w.replaceChild(el.kind==='conversation'?renderConversation(scr,el):renderTable(scr,el),w.firstChild)});flushScroll();Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'flagridge:data')})}
 // ---- main render
 var want=null;
 function render(){
@@ -524,7 +524,7 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='Tab'&&top.classList.contains('modal')){var f=$$('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])',top).filter(function(x){return !x.disabled});if(!f.length)return;var first=f[0],last=f[f.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===top)){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
 });
 // ---- modes: Preview (use it), Inspect (what does it cover), Review (comment on it)
-function setMode(m){mode=m;frame.setAttribute('data-mode',m);$$('#pv-mode button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-mode')===m))});if(m==='inspect')showSide('inspect');if(m==='review')showSide('review');Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'praxis:mode')})}
+function setMode(m){mode=m;frame.setAttribute('data-mode',m);$$('#pv-mode button').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-mode')===m))});if(m==='inspect')showSide('inspect');if(m==='review')showSide('review');Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'flagridge:mode')})}
 $$('#pv-mode button').forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-mode'))})});
 function showSide(name){$$('[data-side]').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-side')===name))});$$('[data-sidepanel]').forEach(function(p){p.hidden=p.getAttribute('data-sidepanel')!==name})}
 $$('[data-side]').forEach(function(b){b.addEventListener('click',function(){showSide(b.getAttribute('data-side'))})});
@@ -534,21 +534,21 @@ $$('[data-side]').forEach(function(b){b.addEventListener('click',function(){show
 window.addEventListener('message',function(e){
   var f=null;Object.keys(liveFrames).forEach(function(k){if(liveFrames[k].frame.contentWindow===e.source)f=liveFrames[k]});
   if(!f)return;var m=e.data;if(!m||typeof m!=='object'||typeof m.type!=='string')return;
-  if(m.type==='praxis:ready'){postFrame(f,'praxis:data');return}
-  if(m.type!=='praxis:pick'||mode==='preview'||document.activeElement!==f.frame||!activated())return;
+  if(m.type==='flagridge:ready'){postFrame(f,'flagridge:data');return}
+  if(m.type!=='flagridge:pick'||mode==='preview'||document.activeElement!==f.frame||!activated())return;
   // a bucket of four picks that refills four a second: clicking is never dropped, a loop of messages is capped
   var now=Date.now();f.tokens=Math.min(4,f.tokens+(now-f.at)/250);f.at=now;if(f.tokens<1)return;f.tokens-=1;
   var part=typeof m.part==='string'&&m.part.length<=80?m.part:'';
   if(!((f.el.custom&&f.el.custom.parts)||[]).some(function(p){return p.id===part}))part='';
   var key=f.key+(part?'@'+part:'');if(key===sel&&mode==='inspect')return;select(key);if(mode==='review')commentFor(key)});
 host.addEventListener('click',function(e){if(mode==='preview')return;var w=e.target.closest&&e.target.closest('[data-el]');if(!w||(e.target.closest&&e.target.closest('.pv-cbtn')))return;e.preventDefault();e.stopPropagation();select(w.getAttribute('data-el'));if(mode==='review')commentFor(w.getAttribute('data-el'))},true);
-function select(key){sel=key;$$('[data-el]',host).forEach(function(n){var k=n.getAttribute('data-el');n.classList.toggle('sel',k===key||String(key||'').indexOf(k+'@')===0)});Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'praxis:mode')});inspectorShow()}
+function select(key){sel=key;$$('[data-el]',host).forEach(function(n){var k=n.getAttribute('data-el');n.classList.toggle('sel',k===key||String(key||'').indexOf(k+'@')===0)});Object.keys(liveFrames).forEach(function(k){postFrame(liveFrames[k],'flagridge:mode')});inspectorShow()}
 // a key is "screen#element", or "screen#element@part" for a declared part of a custom element
 function elOf(key){var p=String(key||'').split('#');var s=screenById(p[0]);if(!s)return null;var ep=String(p[1]||'').split('@');var el=s.elements.filter(function(e){return e.id===ep[0]})[0];var part=el&&ep[1]&&el.custom?(el.custom.parts||[]).filter(function(x){return x.id===ep[1]})[0]:null;return {scr:s,el:el,part:part||null}}
 function label(key){var o=elOf(key);return o&&o.el?(o.scr.title+' > '+(o.el.label||o.el.text||o.el.kind)+(o.part?' > '+o.part.label:'')):key}
 function behaviour(el){var out=[];
   if(el.kind==='conversation'&&el.conversation){var c=el.conversation;out.push('One message per row of "'+el.collection+'", in time order ("'+c.timeField+'"), a separator for each day');out.push((c.outgoingValues||[]).length?'Outgoing (right) when "'+(c.outgoingField||c.authorField)+'" is '+c.outgoingValues.join(' or ')+'; the others are incoming (left)':'Every message is incoming (left): no outgoing values');out.push('Messages by the same author within '+(c.groupMinutes===undefined?5:c.groupMinutes)+' min are grouped');if(c.voiceField)out.push('Voice messages ("'+c.voiceField+'" seconds): a mock player, no audio');if(c.attachments)out.push('Attachments from "'+c.attachments.collection+'"');if(c.composer)out.push('The box at the bottom adds a message to this page only; nothing is saved')}
-  if(el.kind==='custom'&&el.custom){out.push('Custom part: HTML, CSS and script written for this prototype, run in a sandboxed frame (no network, no access to this page; nothing it does is saved or counts as a decision)');out.push('Why no structured element: '+el.custom.reason);out.push('Praxis does not check its behaviour or look; the scenarios cannot see inside it')}if(el.param&&(el.kind==='filter'||el.kind==='tabs'||el.kind==='drawer'||el.kind==='modal'))out.push('Reads and writes the URL parameter "'+el.param+'"');(el.filters||[]).forEach(function(f){out.push('Rows are narrowed by "'+f.param+'" on field "'+f.field+'"')});if(el.rowOpens)out.push('A click on a row opens '+el.rowOpens);if(el.showWhen)out.push('Shown only while '+el.showWhen.param+(el.showWhen.equals!==undefined?' = '+el.showWhen.equals:el.showWhen.notEquals!==undefined?' is not '+el.showWhen.notEquals:el.showWhen.present?' is set':' is not set'));if(el.allowedRoles&&el.allowedRoles.length)out.push('Roles: '+el.allowedRoles.join(', '));return out}
+  if(el.kind==='custom'&&el.custom){out.push('Custom part: HTML, CSS and script written for this prototype, run in a sandboxed frame (no network, no access to this page; nothing it does is saved or counts as a decision)');out.push('Why no structured element: '+el.custom.reason);out.push('Flagridge does not check its behaviour or look; the scenarios cannot see inside it')}if(el.param&&(el.kind==='filter'||el.kind==='tabs'||el.kind==='drawer'||el.kind==='modal'))out.push('Reads and writes the URL parameter "'+el.param+'"');(el.filters||[]).forEach(function(f){out.push('Rows are narrowed by "'+f.param+'" on field "'+f.field+'"')});if(el.rowOpens)out.push('A click on a row opens '+el.rowOpens);if(el.showWhen)out.push('Shown only while '+el.showWhen.param+(el.showWhen.equals!==undefined?' = '+el.showWhen.equals:el.showWhen.notEquals!==undefined?' is not '+el.showWhen.notEquals:el.showWhen.present?' is set':' is not set'));if(el.allowedRoles&&el.allowedRoles.length)out.push('Roles: '+el.allowedRoles.join(', '));return out}
 function inspectorShow(){
   var box=$('#pv-inspector');if(!box)return;box.textContent='';
   var o=elOf(sel);
@@ -657,7 +657,7 @@ function fidelity(proto: Prototype): string {
     ...proto.screens.flatMap((s) =>
       s.elements
         .filter((e) => e.kind === "custom" && e.custom)
-        .map((e) => `Custom part «${esc(e.label || e.id)}» on ${esc(s.title)}: HTML, CSS and script written for this prototype, run in a sandboxed frame with no network and no access to this page. Why: ${esc(e.custom!.reason)}. Praxis checks neither its behaviour nor its look, and the scenarios cannot see inside it.`),
+        .map((e) => `Custom part «${esc(e.label || e.id)}» on ${esc(s.title)}: HTML, CSS and script written for this prototype, run in a sandboxed frame with no network and no access to this page. Why: ${esc(e.custom!.reason)}. Flagridge checks neither its behaviour nor its look, and the scenarios cannot see inside it.`),
     ),
     ...proto.limitations.map((l) => esc(l)),
   ];

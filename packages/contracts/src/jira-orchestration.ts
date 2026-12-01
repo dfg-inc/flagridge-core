@@ -5,8 +5,8 @@ const ContractMeta = z.object({
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
 });
 
-export const PraxisRoleSchema = z.enum(["ba", "architect", "developer", "qa"]);
-export type PraxisRole = z.infer<typeof PraxisRoleSchema>;
+export const FlagridgeRoleSchema = z.enum(["ba", "architect", "developer", "qa"]);
+export type FlagridgeRole = z.infer<typeof FlagridgeRoleSchema>;
 
 export const RichTextInlineSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
@@ -64,11 +64,11 @@ export type RichTextBlock =
   | { type: "codeBlock"; language?: string; text: string }
   | { type: "table"; headers: string[]; rows: string[][] };
 
-export const PraxisRichTextDocumentSchema = z.object({
+export const FlagridgeRichTextDocumentSchema = z.object({
   version: z.literal(1),
   blocks: z.array(RichTextBlockSchema),
 });
-export type PraxisRichTextDocument = z.infer<typeof PraxisRichTextDocumentSchema>;
+export type FlagridgeRichTextDocument = z.infer<typeof FlagridgeRichTextDocumentSchema>;
 
 export const EpicLifecycleSchema = z.enum([
   "analysis",
@@ -113,7 +113,7 @@ export const WorkPackageClaimSchema = z.object({
 });
 export type WorkPackageClaim = z.infer<typeof WorkPackageClaimSchema>;
 
-export const PraxisWorkPackageSchema = z.object({
+export const FlagridgeWorkPackageSchema = z.object({
   id: z.string().min(1),
   jiraIssueKey: z.string().min(1),
   epicKey: z.string().min(1),
@@ -127,7 +127,7 @@ export const PraxisWorkPackageSchema = z.object({
   status: WorkPackageLifecycleSchema,
   claim: WorkPackageClaimSchema.nullable(),
 });
-export type PraxisWorkPackage = z.infer<typeof PraxisWorkPackageSchema>;
+export type FlagridgeWorkPackage = z.infer<typeof FlagridgeWorkPackageSchema>;
 
 export const JiraBaHandoffSchema = ContractMeta.extend({
   contract: z.literal("jira.ba.architect.handoff"),
@@ -202,7 +202,7 @@ export type JiraWriteOpState = z.infer<typeof JiraWriteOpStateSchema>;
 
 export const JiraWriteJournalEntrySchema = z.object({
   operationId: z.string().min(1),
-  role: PraxisRoleSchema,
+  role: FlagridgeRoleSchema,
   operationType: z.string().min(1),
   artifactId: z.string().min(1),
   epicKey: z.string().optional(),

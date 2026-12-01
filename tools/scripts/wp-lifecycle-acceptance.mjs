@@ -13,7 +13,7 @@ function fail(msg) {
   process.exit(1);
 }
 
-const built = spawnSync("npm run build -w @praxis/contracts -w @praxis/jira", {
+const built = spawnSync("npm run build -w @flagridge/contracts -w @flagridge/jira", {
   cwd: root,
   shell: true,
   encoding: "utf8",
@@ -26,10 +26,10 @@ const {
   readNormalizedWorkPackage,
   resolveLocalWorkPackage,
   selectArchitectWorkPackages,
-} = await import("@praxis/jira/workflow");
+} = await import("@flagridge/jira/workflow");
 
 const id = "WP-20260901-001";
-const repo = mkdtempSync(join(tmpdir(), "praxis-accept-wp-life-"));
+const repo = mkdtempSync(join(tmpdir(), "flagridge-accept-wp-life-"));
 const wpDir = join(repo, "wp", id);
 mkdirSync(wpDir, { recursive: true });
 const raw = `---

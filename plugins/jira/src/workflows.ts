@@ -11,11 +11,11 @@ import type {
   JiraBaHandoff,
   JiraBaProposal,
   JiraOperationJournalEntry,
-  PraxisWorkPackage,
+  FlagridgeWorkPackage,
   WorkPackageClaim,
   QualityWpReport,
-} from "@praxis/contracts";
-import { JiraBaHandoffSchema, JiraBaProposalSchema, repositoryCodeEnv } from "@praxis/contracts";
+} from "@flagridge/contracts";
+import { JiraBaHandoffSchema, JiraBaProposalSchema, repositoryCodeEnv } from "@flagridge/contracts";
 import { authorizeJira, hasMutationLease, jiraMutation } from "./mutation-auth.js";
 import type { JiraProvider } from "./provider.js";
 import { assertRole } from "./role-policy.js";
@@ -99,7 +99,7 @@ export type Journal = JiraOperationJournalEntry[];
 
 export function loadJournal(repo: string): Journal {
   const parsed = readJsonFile<Journal>(
-    join(repo, ".praxis-jira", "journal.json"),
+    join(repo, ".flagridge-jira", "journal.json"),
     "jira-operation-journal",
   );
   if (!parsed.ok) {
@@ -110,7 +110,7 @@ export function loadJournal(repo: string): Journal {
 }
 
 export function saveJournal(repo: string, journal: Journal): void {
-  writeJsonAtomic(join(repo, ".praxis-jira", "journal.json"), journal);
+  writeJsonAtomic(join(repo, ".flagridge-jira", "journal.json"), journal);
 }
 
 function record(
@@ -132,7 +132,7 @@ export function alreadyDone(repo: string, operationId: string): boolean {
 }
 
 export function proposalPath(repo: string, epicKey: string): string {
-  return join(repo, ".praxis-jira", "proposals", `${epicKey}.json`);
+  return join(repo, ".flagridge-jira", "proposals", `${epicKey}.json`);
 }
 
 export function loadBaProposal(
@@ -199,7 +199,7 @@ function emptyHandoff(epicKey: string, extra: Partial<JiraBaHandoff> = {}): Jira
   });
 }
 
-const HANDOFF_COMMENT = /Praxis BA handoff ready\./i;
+const HANDOFF_COMMENT = /Flagridge BA handoff ready\./i;
 
 async function ensureBaHandoffComment(
   provider: JiraProvider,
@@ -214,7 +214,7 @@ async function ensureBaHandoffComment(
   await provider.addComment(
     epicKey,
     provider.renderDescription(
-      textDocument(`Praxis BA handoff ready. Stories: ${canonical.join(", ") || "none"}`),
+      textDocument(`Flagridge BA handoff ready. Stories: ${canonical.join(", ") || "none"}`),
     ),
   );
 }
@@ -225,7 +225,7 @@ async function persistPreview(
   payload: unknown,
   planText: string,
 ): Promise<void> {
-  const dir = join(repo, ".praxis-jira", "previews");
+  const dir = join(repo, ".flagridge-jira", "previews");
   writeJsonAtomic(join(dir, `${epicKey}.json`), payload);
   writeFileSync(join(dir, `${epicKey}.plan.txt`), `${planText}\n`);
 }
@@ -253,7 +253,7 @@ export async function baAnalyzeEpic(opts: {
 }> {
   if (!opts.dryRun && !hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_ba_apply",
+      action: "flagridge_ba_apply",
       operation: "external_record_update",
       workItemId: opts.epicKey,
       previewFingerprint: opts.previewFingerprint,
@@ -266,7 +266,7 @@ export async function baAnalyzeEpic(opts: {
     const flags = await loadEpicIssueFlags(opts.provider, opts.epicKey, children);
     return { epicIssue, children, flags };
   });
-  const remoteHandoff = epicIssue.properties?.["praxis.baHandoff"] as
+  const remoteHandoff = epicIssue.properties?.["flagridge.baHandoff"] as
     | JiraBaHandoff
     | undefined;
 
@@ -386,7 +386,7 @@ export async function baAnalyzeEpic(opts: {
     canonicalStoryKeys: canonical,
     supersededStoryKeys: superseded,
     requirementIds: specs.flatMap((s) => s.requirementIds),
-    baArtifacts: [join(".praxis-jira", "handoffs", `${opts.epicKey}.json`)],
+    baArtifacts: [join(".flagridge-jira", "handoffs", `${opts.epicKey}.json`)],
     openQuestions: [],
     nfrs: [],
     businessRules: [],
@@ -412,9 +412,9 @@ export async function baAnalyzeEpic(opts: {
       },
       result.planText,
     );
-    mkdirSync(join(opts.repo, ".praxis-jira", "handoffs"), { recursive: true });
+    mkdirSync(join(opts.repo, ".flagridge-jira", "handoffs"), { recursive: true });
     writeFileSync(
-      join(opts.repo, ".praxis-jira", "handoffs", `${opts.epicKey}.plan.txt`),
+      join(opts.repo, ".flagridge-jira", "handoffs", `${opts.epicKey}.plan.txt`),
       `${result.planText}\n`,
     );
   }
@@ -430,14 +430,14 @@ export async function baAnalyzeEpic(opts: {
       migration: adoption.status === "adopted" ? "required" : "none",
     };
   }
-  const handoffPath = join(opts.repo, ".praxis-jira", "handoffs", `${opts.epicKey}.json`);
+  const handoffPath = join(opts.repo, ".flagridge-jira", "handoffs", `${opts.epicKey}.json`);
   assertRole("ba", "ba-handoff");
-  await opts.provider.setIssueProperty(opts.epicKey, "praxis.baHandoff", handoff);
+  await opts.provider.setIssueProperty(opts.epicKey, "flagridge.baHandoff", handoff);
   await ensureBaHandoffComment(opts.provider, opts.epicKey, canonical);
-  await opts.provider.writePraxisState(opts.epicKey, { lifecycle: "architecture" });
+  await opts.provider.writeFlagridgeState(opts.epicKey, { lifecycle: "architecture" });
   const remote = await opts.provider.getIssueProperty<JiraBaHandoff>(
     opts.epicKey,
-    "praxis.baHandoff",
+    "flagridge.baHandoff",
   );
   if (!remote || remote.readyForArchitecture !== true) {
     throw new Error("BA remote handoff property missing after apply");
@@ -476,7 +476,7 @@ export async function architectPlanEpic(opts: {
   workPackageId?: string;
   previewFingerprint?: string;
 }): Promise<{
-  workPackages: PraxisWorkPackage[];
+  workPackages: FlagridgeWorkPackage[];
   taskKeys: string[];
   planText?: string;
   plan?: unknown;
@@ -523,7 +523,7 @@ export async function claimWorkPackage(opts: {
   const remote = await opts.provider.getIssue(wpKey);
   const existing = await opts.provider.getIssueProperty<WorkPackageClaim>(
     wpKey,
-    "praxis.claim",
+    "flagridge.claim",
   );
   if (
     existing &&
@@ -540,16 +540,16 @@ export async function claimWorkPackage(opts: {
   }
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_developer_claim",
+      action: "flagridge_developer_claim",
       operation: "external_state_change",
       workItemId: opts.wpKey,
     }), () => claimWorkPackage(opts));
   }
   const token = randomUUID();
   const manifest =
-    (await opts.provider.getIssueProperty<PraxisWorkPackage>(
+    (await opts.provider.getIssueProperty<FlagridgeWorkPackage>(
       wpKey,
-      "praxis.workPackageManifest",
+      "flagridge.workPackageManifest",
     )) ?? null;
   const member = await assertCanonicalMembers(opts.provider, [
     ...(manifest?.storyKeys ?? []),
@@ -561,7 +561,7 @@ export async function claimWorkPackage(opts: {
     );
   }
   if (manifest) {
-    const repaired: PraxisWorkPackage = {
+    const repaired: FlagridgeWorkPackage = {
       ...manifest,
       storyKeys: await assertCanonicalMembers(
         opts.provider,
@@ -575,7 +575,7 @@ export async function claimWorkPackage(opts: {
     ) {
       await opts.provider.setIssueProperty(
         wpKey,
-        "praxis.workPackageManifest",
+        "flagridge.workPackageManifest",
         repaired,
       );
     }
@@ -605,15 +605,15 @@ export async function claimWorkPackage(opts: {
   for (const key of member) {
     await opts.provider.assignIssue(key, opts.accountId);
   }
-  await opts.provider.setIssueProperty(wpKey, "praxis.claim", claim);
-  const labels = Array.from(new Set([...remote.labels, "praxis-claimed"]));
+  await opts.provider.setIssueProperty(wpKey, "flagridge.claim", claim);
+  const labels = Array.from(new Set([...remote.labels, "flagridge-claimed"]));
   await opts.provider.updateIssue(wpKey, { labels });
   const verify = await opts.provider.getIssueProperty<WorkPackageClaim>(
     wpKey,
-    "praxis.claim",
+    "flagridge.claim",
   );
   if (!verify || verify.claimToken !== token) {
-    await opts.provider.writePraxisState(wpKey, {
+    await opts.provider.writeFlagridgeState(wpKey, {
       lifecycle: "blocked",
       reason: "claim-race",
     });
@@ -622,7 +622,7 @@ export async function claimWorkPackage(opts: {
     );
   }
   if (manifest) {
-    await opts.provider.setIssueProperty(wpKey, "praxis.workPackageManifest", {
+    await opts.provider.setIssueProperty(wpKey, "flagridge.workPackageManifest", {
       ...manifest,
       claim,
     });
@@ -637,9 +637,9 @@ export async function claimWorkPackage(opts: {
       claim,
     });
   }
-  mkdirSync(join(opts.repo, ".praxis-jira", "claims"), { recursive: true });
+  mkdirSync(join(opts.repo, ".flagridge-jira", "claims"), { recursive: true });
   writeFileSync(
-    join(opts.repo, ".praxis-jira", "claims", `${wpKey}.json`),
+    join(opts.repo, ".flagridge-jira", "claims", `${wpKey}.json`),
     `${JSON.stringify(claim, null, 2)}\n`,
   );
   await opts.provider.addComment(
@@ -648,7 +648,7 @@ export async function claimWorkPackage(opts: {
       textDocument(`Work Package claimed by ${opts.actor}`),
     ),
   );
-  await opts.provider.writePraxisState(wpKey, { lifecycle: "claimed" });
+  await opts.provider.writeFlagridgeState(wpKey, { lifecycle: "claimed" });
   return claim;
 }
 
@@ -664,7 +664,7 @@ export async function releaseWorkPackage(opts: {
   }
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_developer_release",
+      action: "flagridge_developer_release",
       operation: "external_state_change",
       workItemId: opts.wpKey,
     }), () => releaseWorkPackage(opts));
@@ -674,10 +674,10 @@ export async function releaseWorkPackage(opts: {
   }
   const claim = await opts.provider.getIssueProperty<WorkPackageClaim>(
     opts.wpKey,
-    "praxis.claim",
+    "flagridge.claim",
   );
   if (claim) {
-    await opts.provider.setIssueProperty(opts.wpKey, "praxis.claim", {
+    await opts.provider.setIssueProperty(opts.wpKey, "flagridge.claim", {
       ...claim,
       state: "released",
     });
@@ -742,7 +742,7 @@ export async function qaVerifyWorkPackage(opts: {
 }): Promise<QualityWpReport> {
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_quality_verify",
+      action: "flagridge_quality_verify",
       operation: "validation_with_side_effects",
       workItemId: opts.wpKey,
     }), () => qaVerifyWorkPackage(opts));
@@ -764,13 +764,13 @@ export async function qaVerifyWorkPackage(opts: {
   }
   if (opts.addTests?.length) {
     if (!opts.allowTestWrites) {
-      throw new Error("QA test writes require PRAXIS_QA_ALLOW_TEST_WRITES=1");
+      throw new Error("QA test writes require FLAGRIDGE_QA_ALLOW_TEST_WRITES=1");
     }
     for (const f of opts.addTests) assertQaPathAllowed(f);
   }
-  const manifest = await opts.provider.getIssueProperty<PraxisWorkPackage>(
+  const manifest = await opts.provider.getIssueProperty<FlagridgeWorkPackage>(
     wpKey,
-    "praxis.workPackageManifest",
+    "flagridge.workPackageManifest",
   );
   const canonicalStories = await assertCanonicalMembers(
     opts.provider,
@@ -829,7 +829,7 @@ export async function simulateClaimRace(opts: {
   if (!hasMutationLease()) {
     throw new Error("APPROVAL_REQUIRED: direct mutation is not authorized");
   }
-  await opts.provider.setIssueProperty(opts.wpKey, "praxis.claim", {
+  await opts.provider.setIssueProperty(opts.wpKey, "flagridge.claim", {
     ...opts.first,
     claimToken: randomUUID(),
     actor: "other-dev",
@@ -867,12 +867,12 @@ export async function collectEpicStatus(
   for (const f of flags) {
     const wp = await provider.getIssueProperty<{ id?: string } | boolean>(
       f.key,
-      "praxis.workPackage",
+      "flagridge.workPackage",
     );
     if (wp) {
-      const manifest = await provider.getIssueProperty<PraxisWorkPackage>(
+      const manifest = await provider.getIssueProperty<FlagridgeWorkPackage>(
         f.key,
-        "praxis.workPackageManifest",
+        "flagridge.workPackageManifest",
       );
       const localId =
         wp && typeof wp === "object" && typeof wp.id === "string"
@@ -885,16 +885,16 @@ export async function collectEpicStatus(
         status: manifest?.status,
         members: manifest?.storyKeys,
       });
-      const claim = await provider.getIssueProperty(f.key, "praxis.claim");
+      const claim = await provider.getIssueProperty(f.key, "flagridge.claim");
       if (claim) claims.push(claim);
-      const q = await provider.getIssueProperty(f.key, "praxis.qualityReport");
+      const q = await provider.getIssueProperty(f.key, "flagridge.qualityReport");
       if (q) quality.push(q);
     }
   }
   const bugs = flags.filter((f) => f.semanticType === "bug").map((f) => f.key);
   const remoteHandoff = await provider.getIssueProperty<JiraBaHandoff>(
     epicKey,
-    "praxis.baHandoff",
+    "flagridge.baHandoff",
   );
   return {
     epic: { key: epic.key, summary: epic.summary },

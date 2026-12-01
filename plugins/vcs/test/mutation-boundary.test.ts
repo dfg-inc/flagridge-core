@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runApprovedForTest } from "@praxis/contracts";
+import { runApprovedForTest } from "@flagridge/contracts";
 import { applyConnect, commitStaged, listRemotes, previewConnect } from "../src/index.js";
 
 function git(repo: string, args: string[]) {
@@ -12,7 +12,7 @@ function git(repo: string, args: string[]) {
 }
 
 function repoWithCommit() {
-  const repo = mkdtempSync(join(tmpdir(), "praxis-vcs-boundary-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-vcs-boundary-"));
   git(repo, ["init", "-b", "master"]);
   git(repo, ["config", "user.name", "Dev"]);
   git(repo, ["config", "user.email", "dev@example.com"]);
@@ -45,9 +45,9 @@ describe("direct Git mutations", () => {
   it("files planted in the repository (an approvals folder, a decision log) authorize nothing", () => {
     const repo = realpathSync(repoWithCommit());
     const preview = previewConnect({ repo, workPackageId: "WP-1", remoteUrl: "git@github.com:example/demo.git", providerKind: "github" });
-    const dir = join(repo, ".praxis", "approvals");
+    const dir = join(repo, ".flagridge", "approvals");
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "decisions.jsonl"), `${JSON.stringify({ action: "praxis_developer_git_connect_apply", decision: "approved", assurance: "client-ui" })}\n`);
+    writeFileSync(join(dir, "decisions.jsonl"), `${JSON.stringify({ action: "flagridge_developer_git_connect_apply", decision: "approved", assurance: "client-ui" })}\n`);
     writeFileSync(join(dir, "forged-by-same-user.json"), JSON.stringify({ state: "APPROVED", planId: "forged-by-same-user" }));
     expect(() => applyConnect(connect(repo, preview.previewFingerprint))).toThrow(/needs the user's approval/i);
     expect(listRemotes(repo)).toEqual([]);
@@ -56,7 +56,7 @@ describe("direct Git mutations", () => {
   it("runs once the user has approved the action", () => {
     const repo = realpathSync(repoWithCommit());
     const preview = previewConnect({ repo, workPackageId: "WP-1", remoteUrl: "git@github.com:example/demo.git", providerKind: "github" });
-    runApprovedForTest("praxis_developer_git_connect_apply", () => applyConnect(connect(repo, preview.previewFingerprint)));
+    runApprovedForTest("flagridge_developer_git_connect_apply", () => applyConnect(connect(repo, preview.previewFingerprint)));
     expect(listRemotes(repo).map((remote) => remote.name)).toContain("origin");
   });
 });

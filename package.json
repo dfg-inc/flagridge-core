@@ -1,15 +1,15 @@
 {
-  "name": "praxis-core",
+  "name": "flagridge-core",
   "private": true,
   "version": "0.1.0-alpha.49.3",
-  "description": "Shared Praxis libraries — contracts, CLI, VCS, Jira, plugin-sdk, knowledge",
+  "description": "Shared Flagridge libraries — contracts, CLI, VCS, Jira, plugin-sdk, knowledge",
   "workspaces": [
     "packages/*",
     "plugins/*",
     "tools/scripts"
   ],
   "scripts": {
-    "build": "npm run build -w @praxis/contracts -w @praxis/knowledge -w @praxis/project-config -w @praxis/catalog -w @praxis/testing --if-present && npm run build -w @praxis/plugin-sdk --if-present && npm run build -w @praxis/jira -w @praxis/vcs --if-present && npm run build -w @praxis/cli --if-present",
+    "build": "npm run build -w @flagridge/contracts -w @flagridge/knowledge -w @flagridge/project-config -w @flagridge/catalog -w @flagridge/testing --if-present && npm run build -w @flagridge/plugin-sdk --if-present && npm run build -w @flagridge/jira -w @flagridge/vcs --if-present && npm run build -w @flagridge/cli --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "pack:vendor": "node tools/scripts/pack-core-vendor.mjs",
@@ -25,10 +25,10 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dfg-inc/praxis-core.git"
+    "url": "git+https://github.com/dfg-inc/flagridge-core.git"
   },
   "bugs": {
-    "url": "https://github.com/dfg-inc/praxis-core/issues"
+    "url": "https://github.com/dfg-inc/flagridge-core/issues"
   },
-  "homepage": "https://github.com/dfg-inc/praxis-core"
+  "homepage": "https://github.com/dfg-inc/flagridge-core"
 }

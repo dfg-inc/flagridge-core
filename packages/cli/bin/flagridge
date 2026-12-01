@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$ROOT/flagridge.js" ]]; then
+  exec node "$ROOT/flagridge.js" "$@"
+fi
+echo "LOCAL_RUNTIME_UNAVAILABLE: Flagridge CLI entry missing" >&2
+exit 7

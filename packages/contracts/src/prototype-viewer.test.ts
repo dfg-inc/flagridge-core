@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { applyWorkflowCommand, acceptanceStatus, ReviewSubmissionSchema, renderReview, submissionToCommands, WorkflowStateSchema, type WorkflowState } from "./index.js";
 import { applyAsUser } from "./human-act-testing.js";
 
-/** The orders fixture (copy of praxis-runtime/tools/fixtures): filter, side card, status/order in the address, scenarios. */
+/** The orders fixture (copy of flagridge-runtime/tools/fixtures): filter, side card, status/order in the address, scenarios. */
 const FIXTURE = JSON.parse(readFileSync(new URL("./__fixtures__/orders-interactive.command.json", import.meta.url), "utf8"));
 const NOW = new Date("2026-10-28T10:00:00.000Z");
 const apply = (s: WorkflowState | null, c: Record<string, unknown>) => applyAsUser(s, c, { now: NOW });

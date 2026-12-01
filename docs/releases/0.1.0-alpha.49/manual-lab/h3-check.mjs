@@ -4,9 +4,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
-const copy = resolve(process.argv[2] ?? join(homedir(), "praxis-alpha49-h3-copy"));
+const copy = resolve(process.argv[2] ?? join(homedir(), "flagridge-alpha49-h3-copy"));
 const id = process.argv[3] ?? "US-ORD-004";
-const dir = join(copy, ".praxis", "workflow", "items");
+const dir = join(copy, ".flagridge", "workflow", "items");
 for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
   const raw = readFileSync(join(dir, f), "utf8"); const d = JSON.parse(raw);
   const s = (d.stories ?? []).find((x) => x.id === id);

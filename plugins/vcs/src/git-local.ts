@@ -11,7 +11,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { redactSecrets } from "./redact.js";
 import { parseRemoteUrl, type ParsedRemote } from "./git-url.js";
-import { gitEnv as childGitEnv, requireMutationLease } from "@praxis/contracts";
+import { gitEnv as childGitEnv, requireMutationLease } from "@flagridge/contracts";
 import { VCS_CODES, VcsError } from "./errors.js";
 
 export type GitRunResult = {

@@ -165,7 +165,7 @@ describe("HTML requirements review", () => {
     const p = page(base(), "requirements");
     p.doc.querySelector<HTMLButtonElement>("#btn-save")!.click();
     expect((p.doc.querySelector("#out") as HTMLElement).style.display).toBe("block");
-    expect(JSON.parse((p.doc.querySelector("#out textarea") as HTMLTextAreaElement).value).contract).toBe("praxis.review.submission");
+    expect(JSON.parse((p.doc.querySelector("#out textarea") as HTMLTextAreaElement).value).contract).toBe("flagridge.review.submission");
   });
 });
 

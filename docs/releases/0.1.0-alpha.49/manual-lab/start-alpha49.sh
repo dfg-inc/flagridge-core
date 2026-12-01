@@ -8,12 +8,12 @@
 # Your normal Claude (and the published alpha.48 in it) is not used and not changed.
 # First start only: type /login inside this Claude session once (the lab profile is separate and starts logged out).
 set -euo pipefail
-LAB="${PRAXIS_LAB:-$HOME/praxis-alpha49-lab}"
+LAB="${FLAGRIDGE_LAB:-$HOME/flagridge-alpha49-lab}"
 case "${1:-orders-app}" in
   orders-app) DIR="$LAB/projects/orders-app" ;;
   multi)      DIR="$LAB/projects/multi" ;;
   legacy)     DIR="$LAB/projects/orders-legacy" ;;
-  approval)   DIR="${PRAXIS_APPROVAL_COPY:-$HOME/praxis-alpha49-approval-copy}" ;;
+  approval)   DIR="${FLAGRIDGE_APPROVAL_COPY:-$HOME/flagridge-alpha49-approval-copy}" ;;
   new)        DIR="$LAB/projects/new-project"; mkdir -p "$DIR"; [ -d "$DIR/.git" ] || git init -q "$DIR" ;;
   *) echo "usage: $0 orders-app|multi|legacy|new|approval"; exit 2 ;;
 esac
@@ -21,5 +21,5 @@ esac
 export CLAUDE_CONFIG_DIR="$LAB/claude-config"
 cd "$DIR"
 echo "lab profile: $CLAUDE_CONFIG_DIR"; echo "project: $PWD"
-claude mcp list 2>/dev/null | grep -i praxis || echo "(the Praxis Runtime shows up as Connected once the session starts)"
+claude mcp list 2>/dev/null | grep -i flagridge || echo "(the Flagridge Runtime shows up as Connected once the session starts)"
 exec claude

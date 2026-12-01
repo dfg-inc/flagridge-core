@@ -8,7 +8,7 @@ import {
 
 const BA_SECTION =
   /User Story|Acceptance Criteria|Requirement IDs|Business context/i;
-const HANDOFF_STORIES = /Praxis BA handoff ready\.\s*Stories:\s*([A-Z][A-Z0-9]+-\d+(?:\s*,\s*[A-Z][A-Z0-9]+-\d+)*)/i;
+const HANDOFF_STORIES = /Flagridge BA handoff ready\.\s*Stories:\s*([A-Z][A-Z0-9]+-\d+(?:\s*,\s*[A-Z][A-Z0-9]+-\d+)*)/i;
 const REQ_ID = /\b((?:REQ|FR|E\d+-FR)\b[-A-Z0-9]*)/gi;
 
 export function descriptionText(description: unknown): string {
@@ -16,16 +16,16 @@ export function descriptionText(description: unknown): string {
   return JSON.stringify(description ?? "");
 }
 
-export function looksLikePraxisBaStory(issue: JiraIssueLite): boolean {
-  if (issue.properties?.["praxis.managed"] === true) return true;
-  if (issue.properties?.["praxis.role"] === "ba") return true;
-  if (typeof issue.properties?.["praxis.artifactId"] === "string") return true;
+export function looksLikeFlagridgeBaStory(issue: JiraIssueLite): boolean {
+  if (issue.properties?.["flagridge.managed"] === true) return true;
+  if (issue.properties?.["flagridge.role"] === "ba") return true;
+  if (typeof issue.properties?.["flagridge.artifactId"] === "string") return true;
   const text = `${issue.summary}\n${descriptionText(issue.description)}`;
   return BA_SECTION.test(text);
 }
 
 export function extractRequirementIds(issue: JiraIssueLite): string[] {
-  const fromProp = issue.properties?.["praxis.requirementIds"];
+  const fromProp = issue.properties?.["flagridge.requirementIds"];
   if (Array.isArray(fromProp)) return fromProp.map(String);
   const text = descriptionText(issue.description);
   const ids = [...text.matchAll(REQ_ID)].map((m) => m[1]);
@@ -36,7 +36,7 @@ export function extractLogicalId(
   epicKey: string,
   issue: JiraIssueLite,
 ): string {
-  const aid = issue.properties?.["praxis.artifactId"];
+  const aid = issue.properties?.["flagridge.artifactId"];
   if (typeof aid === "string" && aid.startsWith(`ba:${epicKey}:`)) {
     return aid.slice(`ba:${epicKey}:`.length);
   }
@@ -97,9 +97,9 @@ export async function adoptLegacyStories(opts: {
       f.key !== opts.epicKey,
   );
 
-  const praxisShaped = active.filter((f) => {
+  const flagridgeShaped = active.filter((f) => {
     const issue = byKey.get(f.key);
-    return issue ? looksLikePraxisBaStory(issue) : false;
+    return issue ? looksLikeFlagridgeBaStory(issue) : false;
   });
 
   if (handoffKeys.length === 1) {
@@ -108,7 +108,7 @@ export async function adoptLegacyStories(opts: {
     const flagsFor = flagged.get(canonical);
     if (
       issue &&
-      looksLikePraxisBaStory(issue) &&
+      looksLikeFlagridgeBaStory(issue) &&
       (!flagsFor || !isSupersededFlags(flagsFor))
     ) {
       return {
@@ -121,24 +121,24 @@ export async function adoptLegacyStories(opts: {
     }
   }
 
-  if (praxisShaped.length > 1) {
+  if (flagridgeShaped.length > 1) {
     const ids = new Set(
-      praxisShaped.map((p) => p.artifactId).filter((x): x is string => Boolean(x)),
+      flagridgeShaped.map((p) => p.artifactId).filter((x): x is string => Boolean(x)),
     );
-    if (!(ids.size === 1 && praxisShaped.every((p) => p.artifactId))) {
+    if (!(ids.size === 1 && flagridgeShaped.every((p) => p.artifactId))) {
       return {
         status: "conflict",
-        candidates: praxisShaped.map((p) => p.key),
+        candidates: flagridgeShaped.map((p) => p.key),
         reason: "MIGRATION_CONFLICT",
       };
     }
   }
 
-  if (praxisShaped.length === 1) {
-    const canonical = praxisShaped[0]!;
+  if (flagridgeShaped.length === 1) {
+    const canonical = flagridgeShaped[0]!;
     const issue = byKey.get(canonical.key)!;
     const meta =
-      typeof issue.properties?.["praxis.artifactId"] === "string"
+      typeof issue.properties?.["flagridge.artifactId"] === "string"
         ? "metadata"
         : "structure";
     return {

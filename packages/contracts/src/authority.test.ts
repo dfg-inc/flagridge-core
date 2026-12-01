@@ -58,11 +58,11 @@ describe("one authority per plan", () => {
 
 describe("the decision kind follows what is being done", () => {
   it("derives the kind from what is being done, not from what a caller claims", () => {
-    expect(decisionKindFor("git_commit", "praxis_developer_git_commit")).toBe("git_operation");
-    expect(decisionKindFor("git_push", "praxis_developer_git_publish")).toBe("git_operation");
-    expect(decisionKindFor("external_state_change", "praxis_quality_apply")).toBe("quality_verdict");
-    expect(decisionKindFor("external_state_change", "praxis_developer_claim")).toBe("development_action");
-    expect(decisionKindFor("external_record_update", "praxis_ba_apply")).toBe("issue_tracker_mutation");
+    expect(decisionKindFor("git_commit", "flagridge_developer_git_commit")).toBe("git_operation");
+    expect(decisionKindFor("git_push", "flagridge_developer_git_publish")).toBe("git_operation");
+    expect(decisionKindFor("external_state_change", "flagridge_quality_apply")).toBe("quality_verdict");
+    expect(decisionKindFor("external_state_change", "flagridge_developer_claim")).toBe("development_action");
+    expect(decisionKindFor("external_record_update", "flagridge_ba_apply")).toBe("issue_tracker_mutation");
     expect(decisionKindFor("repository_edit", "x", "story_behavior")).toBe("story_behavior");
   });
 });

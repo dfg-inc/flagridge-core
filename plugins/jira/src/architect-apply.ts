@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { PraxisWorkPackage } from "@praxis/contracts";
+import type { FlagridgeWorkPackage } from "@flagridge/contracts";
 import { textDocument } from "./rich-text.js";
 import type { JiraIssueLite, JiraProvider } from "./provider.js";
 import { assertRole } from "./role-policy.js";
@@ -24,8 +24,8 @@ export type ArchitectPlanItem = {
   titleSource?: string;
 };
 
-const WP_PROP = "praxis.workPackage";
-const ARCH_COMMENT_PROP = "praxis.architectCommentId";
+const WP_PROP = "flagridge.workPackage";
+const ARCH_COMMENT_PROP = "flagridge.architectCommentId";
 
 function clip(text: string, max = 4000): string {
   const t = text.trim();
@@ -68,8 +68,8 @@ function findExistingWpFromChildren(
 ): string | undefined {
   const artifactId = `wp:${localId}`;
   for (const c of children) {
-    if (c.properties?.["praxis.artifactId"] === artifactId) return c.key;
-    const wp = c.properties?.["praxis.workPackage"] as { id?: string } | boolean | undefined;
+    if (c.properties?.["flagridge.artifactId"] === artifactId) return c.key;
+    const wp = c.properties?.["flagridge.workPackage"] as { id?: string } | boolean | undefined;
     if (wp && typeof wp === "object" && wp.id === localId) return c.key;
   }
   return undefined;
@@ -116,7 +116,7 @@ export async function architectMaterialize(opts: {
   reason?: string;
   plan: ArchitectPlanItem[];
   planText: string;
-  workPackages: PraxisWorkPackage[];
+  workPackages: FlagridgeWorkPackage[];
   taskKeys: string[];
   readyForDevelopment: boolean;
   workPackage?: {
@@ -129,7 +129,7 @@ export async function architectMaterialize(opts: {
 }> {
   if (!opts.dryRun && !hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_architect_apply",
+      action: "flagridge_architect_apply",
       operation: "external_record_update",
       workItemId: opts.epicKey,
       previewFingerprint: opts.previewFingerprint,
@@ -141,7 +141,7 @@ export async function architectMaterialize(opts: {
       readyForArchitecture?: boolean;
       canonicalStoryKeys?: string[];
       storyKeys?: string[];
-    }>(opts.epicKey, "praxis.baHandoff"),
+    }>(opts.epicKey, "flagridge.baHandoff"),
   );
   if (!remoteHandoff?.readyForArchitecture) {
     throw new Error(
@@ -201,15 +201,15 @@ export async function architectMaterialize(opts: {
   }
 
   const hoursCap = opts.provider.config.workPackageMaxHours;
-  const packages: PraxisWorkPackage[] = [];
+  const packages: FlagridgeWorkPackage[] = [];
   let wpTypeId: string | undefined;
-  let labels = ["praxis-managed", "praxis-work-package"];
+  let labels = ["flagridge-managed", "flagridge-work-package"];
   if (!opts.dryRun) {
     const meta = await opts.provider.discoverMetadata();
     wpTypeId = meta.workPackageTypeId || meta.taskTypeId;
     labels = meta.workPackageTypeId
-      ? ["praxis-managed"]
-      : ["praxis-managed", "praxis-work-package"];
+      ? ["flagridge-managed"]
+      : ["flagridge-managed", "flagridge-work-package"];
   }
 
   const planBuildStarted = Date.now();
@@ -254,7 +254,7 @@ export async function architectMaterialize(opts: {
     for (const storyKey of members) {
       const approach = clip(architectureBody(wpNorm), 2000);
       const commentBody = [
-        `Praxis architecture (${local.id})`,
+        `Flagridge architecture (${local.id})`,
         "",
         `## ${wpNorm.title}`,
         "",
@@ -355,7 +355,7 @@ export async function architectMaterialize(opts: {
     }
     if (!wpKey) continue;
 
-    const wp: PraxisWorkPackage = {
+    const wp: FlagridgeWorkPackage = {
       id: local.id,
       jiraIssueKey: wpKey,
       epicKey: opts.epicKey,
@@ -371,8 +371,8 @@ export async function architectMaterialize(opts: {
     };
     if (!opts.dryRun) {
       writeWpManifest(opts.repo, wp);
-      await opts.provider.setIssueProperty(wpKey, "praxis.workPackageManifest", wp);
-      await opts.provider.writePraxisState(wpKey, {
+      await opts.provider.setIssueProperty(wpKey, "flagridge.workPackageManifest", wp);
+      await opts.provider.writeFlagridgeState(wpKey, {
         lifecycle: "ready-for-development",
       });
       const handoffPath =
@@ -394,7 +394,7 @@ export async function architectMaterialize(opts: {
         designPackagePath: local.designDir ?? local.canonWpDir,
         readyForDevelopment: true,
       });
-      await opts.provider.writePraxisState(opts.epicKey, {
+      await opts.provider.writeFlagridgeState(opts.epicKey, {
         lifecycle: "development",
       });
     }

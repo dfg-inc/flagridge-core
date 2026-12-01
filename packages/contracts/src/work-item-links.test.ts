@@ -18,7 +18,7 @@ describe("work item ids", () => {
 
 describe("cross-repository work item links", () => {
   const base = () => openLocalWorkflow({ projectId: "p", title: "Linked", request: "r" });
-  const target = { repository: "praxis-runtime", workItemId: "WI-OTHER-001", relation: "depends-on" as const };
+  const target = { repository: "flagridge-runtime", workItemId: "WI-OTHER-001", relation: "depends-on" as const };
 
   it("adds a link once, bumps the revision, and removes it", () => {
     const added = applyWorkflowCommand(base(), { action: "link-work-item", target });

@@ -9,7 +9,7 @@ const NOW = new Date("2026-10-26T10:00:00.000Z");
 const U = "user" as const;
 const run = (s: WorkflowState | null, c: Record<string, unknown>, channel?: typeof U) => applyWorkflowCommand(s, c, { now: NOW, ...(channel ? { channel: userChannelFor(c) } : {}) }).state;
 beforeAll(() => {
-  process.env.PRAXIS_TEST_APPROVALS = "1";
+  process.env.FLAGRIDGE_TEST_APPROVALS = "1";
 });
 
 describe("default mode and switching", () => {
@@ -63,7 +63,7 @@ describe("default mode and switching", () => {
 
   it("the user switches mode from a review submission, and the dialog line says what stops being enforced", () => {
     const guided = run(classicItem(), { action: "set-mode", mode: "guided" });
-    const plan = submissionToCommands(guided, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: guided.workItem.id, baseFingerprint: "x", baseState: workStateStamp(guided), modeChange: { to: "classic", reason: "no" } });
+    const plan = submissionToCommands(guided, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "requirements", workItemId: guided.workItem.id, baseFingerprint: "x", baseState: workStateStamp(guided), modeChange: { to: "classic", reason: "no" } });
     expect(plan.commands).toEqual([{ action: "set-mode", via: "approved", mode: "classic", reason: "no" }]);
     expect(plan.details[0]).toMatch(/gates, plan-before-stories and coverage checks stop being enforced/);
   });
@@ -143,7 +143,7 @@ describe("what the user agreed cannot be dropped or left behind by the agent", (
     expect(run(s, { action: "remove-contract", id: "C-1" }, U).contracts).toEqual([]);
     const never = run(s, { action: "set-contract", contract: { id: "C-9", name: "never agreed", providerServiceId: "svc-api", consumerServiceIds: ["svc-web"] } });
     expect(run(never, { action: "remove-contract", id: "C-9" }).contracts.map((c) => c.id)).toEqual(["C-1"]);
-    const plan = submissionToCommands(s, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "contracts", workItemId: s.workItem.id, baseFingerprint: contractsFp(s), contracts: { agree: [], remove: ["C-1"] } });
+    const plan = submissionToCommands(s, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "contracts", workItemId: s.workItem.id, baseFingerprint: contractsFp(s), contracts: { agree: [], remove: ["C-1"] } });
     expect(plan.commands).toEqual([{ action: "remove-contract", via: "approved", id: "C-1" }]);
     expect(plan.details[0]).toMatch(/REMOVE contract C-1/);
   });
@@ -156,7 +156,7 @@ describe("what the user agreed cannot be dropped or left behind by the agent", (
   it("S8: the agreement line shows everything that is part of the agreed content", () => {
     let s = agreedItem();
     s = run(s, { action: "set-contract", contract: { ...s.contracts[0], description: "GET /orders returns {items: []}", requirementIds: ["REQ-ORD-001"], storyIds: [], status: "proposed" } });
-    const plan = submissionToCommands(s, { contract: "praxis.review.submission", version: 1, reviewId: "r", view: "contracts", workItemId: s.workItem.id, baseFingerprint: contractsFp(s), contracts: { agree: ["C-1"], remove: [] } });
+    const plan = submissionToCommands(s, { contract: "flagridge.review.submission", version: 1, reviewId: "r", view: "contracts", workItemId: s.workItem.id, baseFingerprint: contractsFp(s), contracts: { agree: ["C-1"], remove: [] } });
     expect(plan.details[0]).toMatch(/description 'GET \/orders returns \{items: \[\]\}', requirements REQ-ORD-001/);
   });
 });

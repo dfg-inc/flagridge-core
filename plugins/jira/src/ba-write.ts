@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type {
   BaJiraWritePlanItem,
   JiraWriteJournalEntry,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 import type { JiraProvider } from "./provider.js";
 import { resolveBaArtifactId } from "./artifact-id.js";
 import {
@@ -78,12 +78,12 @@ function storyDescription(provider: JiraProvider, spec: BaStorySpec, epicKey: st
       },
       { heading: "Requirement IDs", body: spec.requirementIds.join(", ") },
       { heading: "Parent Epic", body: epicKey },
-      { heading: "Source", body: "Praxis BA" },
+      { heading: "Source", body: "Flagridge BA" },
     ]),
   );
 }
 
-async function applyPraxisMetadata(
+async function applyFlagridgeMetadata(
   provider: JiraProvider,
   key: string,
   spec: BaStorySpec,
@@ -92,12 +92,12 @@ async function applyPraxisMetadata(
   fingerprint: string,
 ): Promise<void> {
   await provider.setIssueProperty(key, ARTIFACT_PROP, artifactId);
-  await provider.setIssueProperty(key, "praxis.managed", true);
-  await provider.setIssueProperty(key, "praxis.role", "ba");
-  await provider.setIssueProperty(key, "praxis.requirementIds", spec.requirementIds);
-  await provider.setIssueProperty(key, "praxis.sourceEpic", epicKey);
-  await provider.setIssueProperty(key, "praxis.contentFingerprint", fingerprint);
-  await provider.writePraxisState(key, { lifecycle: "ready-for-architecture" });
+  await provider.setIssueProperty(key, "flagridge.managed", true);
+  await provider.setIssueProperty(key, "flagridge.role", "ba");
+  await provider.setIssueProperty(key, "flagridge.requirementIds", spec.requirementIds);
+  await provider.setIssueProperty(key, "flagridge.sourceEpic", epicKey);
+  await provider.setIssueProperty(key, "flagridge.contentFingerprint", fingerprint);
+  await provider.writeFlagridgeState(key, { lifecycle: "ready-for-architecture" });
   const stored = await provider.getIssueProperty<string>(key, ARTIFACT_PROP);
   if (stored !== artifactId) {
     throw new Error(`property verify failed for ${ARTIFACT_PROP} on ${key}`);
@@ -158,7 +158,7 @@ export async function planAndApplyBaStories(opts: {
 }> {
   if (!opts.dryRun && !hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_ba_apply",
+      action: "flagridge_ba_apply",
       operation: "external_record_update",
       workItemId: opts.epicKey,
     }), () => planAndApplyBaStories(opts));
@@ -213,7 +213,7 @@ export async function planAndApplyBaStories(opts: {
       claimed.add(canonical);
       const existingFp = await opts.provider.getIssueProperty<string>(
         canonical,
-        "praxis.contentFingerprint",
+        "flagridge.contentFingerprint",
       );
       const action: BaJiraWritePlanItem["action"] =
         existingFp === fingerprint ? "UNCHANGED" : "UPDATE";
@@ -241,7 +241,7 @@ export async function planAndApplyBaStories(opts: {
           description: storyDescription(opts.provider, spec, opts.epicKey),
         });
       }
-      await applyPraxisMetadata(
+      await applyFlagridgeMetadata(
         opts.provider,
         canonical,
         spec,
@@ -314,7 +314,7 @@ export async function planAndApplyBaStories(opts: {
       issueTypeId: (await opts.provider.discoverMetadata()).storyTypeId,
       description: storyDescription(opts.provider, spec, opts.epicKey),
       parentKey: opts.epicKey,
-      labels: ["praxis-managed"],
+      labels: ["flagridge-managed"],
     });
     advanceWriteOp(opts.repo, operationId, {
       state: "created",
@@ -323,7 +323,7 @@ export async function planAndApplyBaStories(opts: {
     if (opts.hooks?.crashAfterCreate) {
       throw new Error("injected crash: after create");
     }
-    await applyPraxisMetadata(
+    await applyFlagridgeMetadata(
       opts.provider,
       createdIssue.key,
       spec,

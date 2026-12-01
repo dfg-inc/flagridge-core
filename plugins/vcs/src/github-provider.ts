@@ -1,4 +1,4 @@
-import { assertCredentialSource, CredentialSourceError, requireMutationLease } from "@praxis/contracts";
+import { assertCredentialSource, CredentialSourceError, requireMutationLease } from "@flagridge/contracts";
 import { VCS_CODES, VcsError } from "./errors.js";
 import { tokenConfigured } from "./redact.js";
 import type { CiStatus, MergeRequestInfo, RemoteRepositoryInfo, VcsProvider } from "./provider.js";
@@ -93,14 +93,14 @@ export function githubCredentialSource(): void {
 
 export function loadGithubConfig(env: NodeJS.ProcessEnv = process.env): GithubConfig {
   githubCredentialSource();
-  const token = env.PRAXIS_GITHUB_TOKEN?.trim() ?? "";
+  const token = env.FLAGRIDGE_GITHUB_TOKEN?.trim() ?? "";
   if (!tokenConfigured(token)) {
     throw new VcsError(
       VCS_CODES.GITHUB_TOKEN_UNAVAILABLE,
-      "GITHUB_TOKEN_UNAVAILABLE: configure github_token in Praxis Runtime settings or PRAXIS_GITHUB_TOKEN for CLI/CI. Do not paste the token into chat. This is a GitHub PAT, not OAuth.",
+      "GITHUB_TOKEN_UNAVAILABLE: configure github_token in Flagridge Runtime settings or FLAGRIDGE_GITHUB_TOKEN for CLI/CI. Do not paste the token into chat. This is a GitHub PAT, not OAuth.",
     );
   }
-  const apiCheck = validateGithubApiUrl(env.PRAXIS_GITHUB_API_URL);
+  const apiCheck = validateGithubApiUrl(env.FLAGRIDGE_GITHUB_API_URL);
   if (!apiCheck.ok) {
     throw new VcsError(VCS_CODES.GITHUB_API_URL_INVALID, apiCheck.message ?? "GITHUB_API_URL_INVALID");
   }
@@ -116,10 +116,10 @@ export function githubTokenFlags(env: NodeJS.ProcessEnv = process.env): {
   apiUrlValid: boolean;
   apiUrlIssue?: GithubApiUrlIssue;
 } {
-  const apiRaw = env.PRAXIS_GITHUB_API_URL?.trim() ?? "";
+  const apiRaw = env.FLAGRIDGE_GITHUB_API_URL?.trim() ?? "";
   const apiCheck = validateGithubApiUrl(apiRaw);
   return {
-    tokenConfigured: tokenConfigured(env.PRAXIS_GITHUB_TOKEN),
+    tokenConfigured: tokenConfigured(env.FLAGRIDGE_GITHUB_TOKEN),
     apiUrlConfigured: Boolean(apiRaw),
     apiUrlValid: apiCheck.ok,
     apiUrlIssue: apiCheck.ok ? undefined : apiCheck.issue,
@@ -138,8 +138,8 @@ export function createGithubProvider(opts?: {
     opts?.config ??
     (opts?.fetchImpl
       ? {
-          token: opts.env?.PRAXIS_GITHUB_TOKEN?.trim() || "fetch-impl",
-          apiUrl: validateGithubApiUrl(opts.env?.PRAXIS_GITHUB_API_URL).normalized,
+          token: opts.env?.FLAGRIDGE_GITHUB_TOKEN?.trim() || "fetch-impl",
+          apiUrl: validateGithubApiUrl(opts.env?.FLAGRIDGE_GITHUB_API_URL).normalized,
         }
       : loadGithubConfig(opts?.env));
   const fetchImpl = opts?.fetchImpl ?? fetch;

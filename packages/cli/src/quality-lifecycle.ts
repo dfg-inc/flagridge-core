@@ -3,7 +3,7 @@
  * Does not mutate Jira.
  */
 import { resolve } from "node:path";
-import { writeQualityEvidence, readQualityEvidence, liveSnapshotDigest } from "@praxis/jira/workflow";
+import { writeQualityEvidence, readQualityEvidence, liveSnapshotDigest } from "@flagridge/jira/workflow";
 import { QualityStartupError } from "./quality-ensure.js";
 
 export class QualityReviewTransportError extends Error {
@@ -70,7 +70,7 @@ export async function runQualityWorkPackageReview(opts: {
   let url: string;
   let sqliteBackend: string | undefined;
   try {
-    const override = process.env.PRAXIS_QUALITY_URL;
+    const override = process.env.FLAGRIDGE_QUALITY_URL;
     if (override) {
       url = qualityApiBase(override);
     } else {
@@ -144,7 +144,7 @@ export async function markQualityReviewApplied(opts: {
   payload: Record<string, unknown>;
 }): Promise<{ ok: true } | { ok: false; reason: string }> {
   const { probeQuality } = await import("./quality-ensure.js");
-  const override = process.env.PRAXIS_QUALITY_URL;
+  const override = process.env.FLAGRIDGE_QUALITY_URL;
   if (!override) {
     const probe = await probeQuality({ repo: opts.repo });
     if (probe.status !== "healthy") {
@@ -189,7 +189,7 @@ export async function fetchQualityReview(opts: {
   reviewId: number;
 }): Promise<Record<string, unknown>> {
   const { probeQuality } = await import("./quality-ensure.js");
-  const override = process.env.PRAXIS_QUALITY_URL;
+  const override = process.env.FLAGRIDGE_QUALITY_URL;
   const probe = override
     ? { status: "healthy" as const, url: qualityApiBase(override), sqliteBackend: undefined, logPath: undefined }
     : await probeQuality({ repo: opts.repo });

@@ -14,7 +14,7 @@ export type PreviewTrace = {
 };
 
 function prefix(op: PreviewTraceOp): string {
-  return op === "ba-preview" ? "praxis-ba-preview" : "praxis-architect-preview";
+  return op === "ba-preview" ? "flagridge-ba-preview" : "flagridge-architect-preview";
 }
 
 export function createPreviewTrace(op: PreviewTraceOp): PreviewTrace {

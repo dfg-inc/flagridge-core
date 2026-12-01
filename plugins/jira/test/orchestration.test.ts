@@ -28,47 +28,47 @@ import {
   applyQualityReview as applyQualityReviewRaw,
   writeQualityEvidence,
 } from "../src/workflows.js";
-import { runApprovedForTest } from "@praxis/contracts";
+import { runApprovedForTest } from "@flagridge/contracts";
 
 // Each Jira write runs as if the user had approved that action; the library refuses to write outside an approval.
-const INSTANCE = "https://praxis-test.example";
+const INSTANCE = "https://flagridge-test.example";
 const approved = <T>(action: string, write: () => T): T => {
-  if (!process.env.PRAXIS_JIRA_BASE_URL) process.env.PRAXIS_JIRA_BASE_URL = INSTANCE;
+  if (!process.env.FLAGRIDGE_JIRA_BASE_URL) process.env.FLAGRIDGE_JIRA_BASE_URL = INSTANCE;
   return runApprovedForTest(action, write);
 };
 
 function baAnalyzeEpic(opts: Parameters<typeof baAnalyzeEpicRaw>[0]) {
-  return opts.dryRun ? baAnalyzeEpicRaw(opts) : approved("praxis_ba_apply", () => baAnalyzeEpicRaw(opts));
+  return opts.dryRun ? baAnalyzeEpicRaw(opts) : approved("flagridge_ba_apply", () => baAnalyzeEpicRaw(opts));
 }
 
 function architectPlanEpic(opts: Parameters<typeof architectPlanEpicRaw>[0]) {
-  return opts.dryRun ? architectPlanEpicRaw(opts) : approved("praxis_architect_apply", () => architectPlanEpicRaw(opts));
+  return opts.dryRun ? architectPlanEpicRaw(opts) : approved("flagridge_architect_apply", () => architectPlanEpicRaw(opts));
 }
 
 function claimWorkPackage(opts: Parameters<typeof claimWorkPackageRaw>[0]) {
-  return approved("praxis_developer_claim", () => claimWorkPackageRaw(opts));
+  return approved("flagridge_developer_claim", () => claimWorkPackageRaw(opts));
 }
 
 function developerCompleteWp(opts: Parameters<typeof developerCompleteWpRaw>[0]) {
-  return approved("praxis_developer_complete", () => developerCompleteWpRaw(opts));
+  return approved("flagridge_developer_complete", () => developerCompleteWpRaw(opts));
 }
 
 function applyQualityReview(opts: Parameters<typeof applyQualityReviewRaw>[0]) {
-  return approved("praxis_quality_apply", () => applyQualityReviewRaw(opts));
+  return approved("flagridge_quality_apply", () => applyQualityReviewRaw(opts));
 }
 
 function qaVerifyWorkPackage(opts: Parameters<typeof qaVerifyWorkPackageRaw>[0]) {
-  return approved("praxis_quality_verify", () => qaVerifyWorkPackageRaw(opts));
+  return approved("flagridge_quality_verify", () => qaVerifyWorkPackageRaw(opts));
 }
 import { loadWriteJournal } from "../src/write-journal.js";
 import { resolveBaArtifactId } from "../src/artifact-id.js";
 import { writeJsonAtomic, readJsonFile } from "../src/atomic-json.js";
-import { JiraBaHandoffSchema } from "@praxis/contracts";
+import { JiraBaHandoffSchema } from "@flagridge/contracts";
 import { launchRole, findClaudeBin } from "../../../tools/scripts/claude-launch.mjs";
-import type { PraxisRichTextDocument } from "@praxis/contracts";
+import type { FlagridgeRichTextDocument } from "@flagridge/contracts";
 import type { JiraConfig } from "../src/config.js";
 
-const SAMPLE_DOC: PraxisRichTextDocument = {
+const SAMPLE_DOC: FlagridgeRichTextDocument = {
   version: 1,
   blocks: [
     { type: "heading", level: 2, text: "Hello" },
@@ -185,16 +185,16 @@ describe("jira mode/config", () => {
   });
   it("auto fails without URL host", () => {
     expect(() =>
-      detectJiraMode({ PRAXIS_JIRA_MODE: "auto" }, ""),
+      detectJiraMode({ FLAGRIDGE_JIRA_MODE: "auto" }, ""),
     ).toThrow(/explicitly/);
   });
   it("cloud requires email", () => {
     expect(() =>
       loadJiraConfig({
-        PRAXIS_JIRA_MODE: "cloud",
-        PRAXIS_JIRA_BASE_URL: "https://x.atlassian.net",
-        PRAXIS_JIRA_TOKEN: "t",
-        PRAXIS_JIRA_PROJECT_KEY: "PRX",
+        FLAGRIDGE_JIRA_MODE: "cloud",
+        FLAGRIDGE_JIRA_BASE_URL: "https://x.atlassian.net",
+        FLAGRIDGE_JIRA_TOKEN: "t",
+        FLAGRIDGE_JIRA_PROJECT_KEY: "PRX",
       }),
     ).toThrow(/EMAIL/);
   });
@@ -268,7 +268,7 @@ describe("role policy", () => {
 describe("jira workflow orchestration", () => {
   it("BA epic→stories is idempotent", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const first = await analyze(provider, epicKey, repo);
     expect(first.storyKeys.length).toBe(1);
     const second = await analyze(provider, epicKey, repo);
@@ -278,7 +278,7 @@ describe("jira workflow orchestration", () => {
 
   it("Architect groups stories into work packages without orphans", async () => {
     const { provider, epicKey } = await seedEpic("datacenter");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await analyze(provider, epicKey, repo);
     seedCanonicalWp(repo);
     const plan = await architectPlanEpic({ provider, epicKey, repo });
@@ -296,7 +296,7 @@ describe("jira workflow orchestration", () => {
 
   it("claim: first wins, second denied, same actor resumes", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await analyze(provider, epicKey, repo);
     seedCanonicalWp(repo);
     const { workPackages } = await architectPlanEpic({ provider, epicKey, repo });
@@ -330,7 +330,7 @@ describe("jira workflow orchestration", () => {
 
   it("detects a claim token race as blocked", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await analyze(provider, epicKey, repo);
     seedCanonicalWp(repo);
     const { workPackages } = await architectPlanEpic({ provider, epicKey, repo });
@@ -347,9 +347,9 @@ describe("jira workflow orchestration", () => {
       const res = await wrappedFetch(input, init);
       if (
         (init?.method ?? "GET").toUpperCase() === "PUT" &&
-        url.includes("/properties/praxis.claim")
+        url.includes("/properties/flagridge.claim")
       ) {
-        issue.properties["praxis.claim"] = {
+        issue.properties["flagridge.claim"] = {
           claimToken: "stolen",
           actor: "other",
           jiraAccountId: "other",
@@ -375,7 +375,7 @@ describe("jira workflow orchestration", () => {
 
   it("Developer ready-for-QA only after verification covering all issues", async () => {
     const { provider, epicKey } = await seedEpic("datacenter");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await analyze(provider, epicKey, repo);
     seedCanonicalWp(repo);
     const { workPackages } = await architectPlanEpic({ provider, epicKey, repo });
@@ -395,10 +395,10 @@ describe("jira workflow orchestration", () => {
         evidence: { verification: { ok: false } },
       }),
     ).rejects.toThrow(/verification/);
-    writeFileSync(join(repo, "_praxis_verify.mjs"), "console.log('Tests 5 passed'); process.exit(0);\n");
+    writeFileSync(join(repo, "_flagridge_verify.mjs"), "console.log('Tests 5 passed'); process.exit(0);\n");
     writeFileSync(
       join(repo, ".project"),
-      "stack: [node]\nquality:\n  test: node _praxis_verify.mjs\n",
+      "stack: [node]\nquality:\n  test: node _flagridge_verify.mjs\n",
     );
     const result = await developerCompleteWp({
       provider,
@@ -406,7 +406,7 @@ describe("jira workflow orchestration", () => {
       repo,
       evidence: { verification: { ok: true }, tests: "npm test", branch: "feat/wp" },
     });
-    const state = await provider.readPraxisState<{ lifecycle: string; readyForQuality?: boolean }>(wpKey);
+    const state = await provider.readFlagridgeState<{ lifecycle: string; readyForQuality?: boolean }>(wpKey);
     expect(state?.lifecycle).toBe("ready-for-qa");
     expect(result.readyForQuality).toBe(true);
     expect(result.qualityStarted).toBe(false);
@@ -419,7 +419,7 @@ describe("jira workflow orchestration", () => {
 
   it("QA coverage/source-guard/bug dedupe/block", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     writeFileSync(
       join(repo, ".project"),
       "stack: [node]\nquality:\n  build: \"node -e process.exit(0)\"\n  test: \"node -e process.exit(0)\"\n",
@@ -502,7 +502,7 @@ const CORE_SPEC = (epicKey: string, summary = "Counter library: add reset()") =>
 describe("BA remote-write idempotency", () => {
   it("A first apply creates exactly once and commits journal", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const before = state.createIssueCount;
     const first = await baAnalyzeEpic({
       provider,
@@ -519,7 +519,7 @@ describe("BA remote-write idempotency", () => {
 
   it("B second identical apply does not create (UNCHANGED)", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const first = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -541,7 +541,7 @@ describe("BA remote-write idempotency", () => {
 
   it("C changed description updates existing, no create", async () => {
     const { provider, epicKey, state } = await seedEpic("datacenter");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const first = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -567,7 +567,7 @@ describe("BA remote-write idempotency", () => {
 
   it("D new process recovers remote canonical", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo1 = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo1 = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const first = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -575,7 +575,7 @@ describe("BA remote-write idempotency", () => {
       stories: [CORE_SPEC(epicKey)],
     });
     const after = state.createIssueCount;
-    const repo2 = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo2 = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const second = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -588,7 +588,7 @@ describe("BA remote-write idempotency", () => {
 
   it("E crash after HTTP create: resume does not duplicate", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await expect(
       baAnalyzeEpic({
         provider,
@@ -612,7 +612,7 @@ describe("BA remote-write idempotency", () => {
 
   it("F crash after metadata property: no duplicate", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await expect(
       baAnalyzeEpic({
         provider,
@@ -635,7 +635,7 @@ describe("BA remote-write idempotency", () => {
 
   it("G duplicate remote fixtures: one canonical, one superseded, no third", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const artifactId = resolveBaArtifactId({
       epicKey,
       requirementIds: [`REQ-${epicKey}-1`],
@@ -644,16 +644,16 @@ describe("BA remote-write idempotency", () => {
       summary: "Counter library: add reset()",
       issueType: "Story",
       parentKey: epicKey,
-      labels: ["praxis-managed"],
+      labels: ["flagridge-managed"],
     });
     const b = await provider.createIssue({
       summary: "Counter library: add reset()",
       issueType: "Story",
       parentKey: epicKey,
-      labels: ["praxis-managed"],
+      labels: ["flagridge-managed"],
     });
-    await provider.setIssueProperty(a.key, "praxis.artifactId", artifactId);
-    await provider.setIssueProperty(b.key, "praxis.artifactId", artifactId);
+    await provider.setIssueProperty(a.key, "flagridge.artifactId", artifactId);
+    await provider.setIssueProperty(b.key, "flagridge.artifactId", artifactId);
     const before = state.createIssueCount;
     const result = await baAnalyzeEpic({
       provider,
@@ -666,12 +666,12 @@ describe("BA remote-write idempotency", () => {
     expect(result.handoff.canonicalStoryKeys).toEqual([a.key]);
     expect(result.handoff.supersededStoryKeys).toContain(b.key);
     const dup = await provider.getIssue(b.key);
-    expect(dup.labels).toContain("praxis-duplicate");
+    expect(dup.labels).toContain("flagridge-duplicate");
   });
 
   it("H summary change keeps logical identity and same Jira key", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const first = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -693,7 +693,7 @@ describe("BA remote-write idempotency", () => {
 
   it("live-like PRX-2 superseded summary / PRX-3 canonical without creating a fourth", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const baText =
       "User Story\nAs a developer I want reset()\nBusiness context\nCounter\nAcceptance Criteria\nGiven a counter When reset Then 0\nRequirement IDs\nREQ-PRX-1-1";
     const dup = await provider.createIssue({
@@ -719,7 +719,7 @@ describe("BA remote-write idempotency", () => {
             inlines: [
               {
                 type: "text",
-                text: "Praxis BA handoff ready. Stories: PRX-3",
+                text: "Flagridge BA handoff ready. Stories: PRX-3",
               },
             ],
           },
@@ -746,7 +746,7 @@ describe("canonical/superseded downstream", () => {
   async function seededWithDuplicate() {
     const seeded = await seedEpic("cloud");
     const { provider, epicKey } = seeded;
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const artifactId = resolveBaArtifactId({
       epicKey,
       requirementIds: [`REQ-${epicKey}-1`],
@@ -755,17 +755,17 @@ describe("canonical/superseded downstream", () => {
       summary: "dup",
       issueType: "Story",
       parentKey: epicKey,
-      labels: ["praxis-duplicate"],
+      labels: ["flagridge-duplicate"],
     });
-    await provider.setIssueProperty(superseded.key, "praxis.superseded", true);
-    await provider.setIssueProperty(superseded.key, "praxis.supersededBy", "PRX-3");
-    await provider.setIssueProperty(superseded.key, "praxis.artifactId", artifactId);
+    await provider.setIssueProperty(superseded.key, "flagridge.superseded", true);
+    await provider.setIssueProperty(superseded.key, "flagridge.supersededBy", "PRX-3");
+    await provider.setIssueProperty(superseded.key, "flagridge.artifactId", artifactId);
     const canonical = await provider.createIssue({
       summary: "canon",
       issueType: "Story",
       parentKey: epicKey,
     });
-    await provider.setIssueProperty(canonical.key, "praxis.artifactId", artifactId);
+    await provider.setIssueProperty(canonical.key, "flagridge.artifactId", artifactId);
     const ba = await baAnalyzeEpic({
       provider,
       epicKey,
@@ -797,10 +797,10 @@ describe("canonical/superseded downstream", () => {
       accountId: "acct-a",
     });
     expect(claim.memberIssueKeys).not.toContain(superseded.key);
-    writeFileSync(join(repo, "_praxis_verify.mjs"), "process.exit(0);\n");
+    writeFileSync(join(repo, "_flagridge_verify.mjs"), "process.exit(0);\n");
     writeFileSync(
       join(repo, ".project"),
-      "stack: [node]\nquality:\n  build: node _praxis_verify.mjs\n  test: node _praxis_verify.mjs\n",
+      "stack: [node]\nquality:\n  build: node _flagridge_verify.mjs\n  test: node _flagridge_verify.mjs\n",
     );
     await developerCompleteWp({
       provider,
@@ -825,9 +825,9 @@ describe("child hydration", () => {
       summary: "Real summary",
       issueType: "Story",
       parentKey: epicKey,
-      labels: ["praxis-managed"],
+      labels: ["flagridge-managed"],
     });
-    await provider.setIssueProperty(child.key, "praxis.artifactId", "ba:PRX-1:x");
+    await provider.setIssueProperty(child.key, "flagridge.artifactId", "ba:PRX-1:x");
     const sparse: typeof fetch = async (input, init) => {
       const res = await fetchImpl(input, init);
       const url = String(input);
@@ -853,7 +853,7 @@ describe("child hydration", () => {
     const hit = children.find((c) => c.key === child.key)!;
     expect(hit.summary).toBe("Real summary");
     expect(hit.parentKey).toBe(epicKey);
-    expect(hit.properties["praxis.artifactId"]).toBe("ba:PRX-1:x");
+    expect(hit.properties["flagridge.artifactId"]).toBe("ba:PRX-1:x");
   });
 
   it("Data Center search with fields still hydrates keys and properties", async () => {
@@ -862,22 +862,22 @@ describe("child hydration", () => {
       summary: "DC child",
       issueType: "Story",
       parentKey: epicKey,
-      labels: ["praxis-managed"],
+      labels: ["flagridge-managed"],
     });
-    await provider.setIssueProperty(child.key, "praxis.managed", true);
+    await provider.setIssueProperty(child.key, "flagridge.managed", true);
     const children = await provider.getChildren(epicKey);
     const hit = children.find((c) => c.key === child.key)!;
     expect(hit.key).toBe(child.key);
     expect(hit.summary).toBe("DC child");
     expect(hit.parentKey).toBe(epicKey);
-    expect(hit.properties["praxis.managed"]).toBe(true);
+    expect(hit.properties["flagridge.managed"]).toBe(true);
   });
 });
 
 describe("BA proposal vs machine", () => {
   it("without proposal does not synthesize generic AC", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const result = await baAnalyzeEpic({ provider, epicKey, repo, dryRun: true });
     expect(result.ok).toBe(false);
     expect(result.reason).toBe("BA_PROPOSAL_MISSING");
@@ -911,9 +911,9 @@ describe("BA proposal vs machine", () => {
 
   it("Architect skips invalid/truncated handoff without raw SyntaxError", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
-    mkdirSync(join(repo, ".praxis-jira", "handoffs"), { recursive: true });
-    writeFileSync(join(repo, ".praxis-jira", "handoffs", `${epicKey}.json`), "{");
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
+    mkdirSync(join(repo, ".flagridge-jira", "handoffs"), { recursive: true });
+    writeFileSync(join(repo, ".flagridge-jira", "handoffs", `${epicKey}.json`), "{");
     await expect(
       architectPlanEpic({ provider, epicKey, repo, dryRun: true }),
     ).rejects.toThrow(/BA_REMOTE_APPLY_INCOMPLETE/);
@@ -922,7 +922,7 @@ describe("BA proposal vs machine", () => {
 
 describe("atomic artifacts", () => {
   it("keeps previous JSON if temp write is not renamed", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-json-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-json-"));
     const file = join(dir, "handoff.json");
     writeJsonAtomic(file, { ok: 1 });
     const first = readJsonFile<{ ok: number }>(file, "handoff");
@@ -934,9 +934,9 @@ describe("atomic artifacts", () => {
 });
 
 describe("migration conflict", () => {
-  it("two active praxis-shaped stories without superseded stop with MIGRATION_CONFLICT", async () => {
+  it("two active flagridge-shaped stories without superseded stop with MIGRATION_CONFLICT", async () => {
     const { provider, epicKey, state } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const body =
       "User Story\nAs a x\nAcceptance Criteria\nGiven When Then\nRequirement IDs\nREQ-A";
     await provider.createIssue({
@@ -959,7 +959,7 @@ describe("migration conflict", () => {
 
   it("does not adopt an unrelated human child", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     await provider.createIssue({
       summary: "Random human note",
       issueType: "Task",
@@ -973,34 +973,34 @@ describe("migration conflict", () => {
 
 describe("claude launcher", () => {
   it("launches fake binary with plugin-dir and cwd=repo", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-role-"));
-    mkdirSync(join(repo, "node_modules/@praxis/ba/.claude-plugin"), {
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-role-"));
+    mkdirSync(join(repo, "node_modules/@flagridge/ba/.claude-plugin"), {
       recursive: true,
     });
     writeFileSync(
-      join(repo, "node_modules/@praxis/ba/.claude-plugin/plugin.json"),
-      '{"name":"praxis-ba"}\n',
+      join(repo, "node_modules/@flagridge/ba/.claude-plugin/plugin.json"),
+      '{"name":"flagridge-ba"}\n',
     );
     const fake = join(repo, "fake-claude.mjs");
     const capture = join(repo, "capture.json");
     writeFileSync(
       fake,
       `import { writeFileSync } from "node:fs";
-writeFileSync(process.env.PRAXIS_CLAUDE_CAPTURE, JSON.stringify({ cwd: process.cwd(), argv: process.argv.slice(2) }));
+writeFileSync(process.env.FLAGRIDGE_CLAUDE_CAPTURE, JSON.stringify({ cwd: process.cwd(), argv: process.argv.slice(2) }));
 `,
     );
     const env = {
       ...process.env,
-      PRAXIS_CLAUDE_BIN: process.execPath,
-      PRAXIS_CLAUDE_CAPTURE: capture,
-      PRAXIS_JIRA_MODE: "cloud",
-      PRAXIS_JIRA_BASE_URL: "https://example.atlassian.net",
-      PRAXIS_JIRA_PROJECT_KEY: "PRX",
-      PRAXIS_JIRA_EMAIL: "dev@example.com",
-      PRAXIS_JIRA_TOKEN: "secret-token-value",
+      FLAGRIDGE_CLAUDE_BIN: process.execPath,
+      FLAGRIDGE_CLAUDE_CAPTURE: capture,
+      FLAGRIDGE_JIRA_MODE: "cloud",
+      FLAGRIDGE_JIRA_BASE_URL: "https://example.atlassian.net",
+      FLAGRIDGE_JIRA_PROJECT_KEY: "PRX",
+      FLAGRIDGE_JIRA_EMAIL: "dev@example.com",
+      FLAGRIDGE_JIRA_TOKEN: "secret-token-value",
     };
     const launched = launchRole({
-      praxisRoot: resolve(join(import.meta.dirname, "../../..")),
+      flagridgeRoot: resolve(join(import.meta.dirname, "../../..")),
       role: "ba",
       repo,
       epic: "PRX-1",
@@ -1009,26 +1009,26 @@ writeFileSync(process.env.PRAXIS_CLAUDE_CAPTURE, JSON.stringify({ cwd: process.c
     });
     expect(launched.cwd).toBe(repo);
     expect(launched.args[0]).toBe("--plugin-dir");
-    expect(launched.args[1]).toContain("@praxis/ba");
+    expect(launched.args[1]).toContain("@flagridge/ba");
     expect(launched.prompt).toMatch(/PRX-1/);
     expect(JSON.stringify(launched.args)).not.toMatch(/secret-token-value/);
   });
 
   it("fails when plugin missing", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-role-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-role-"));
     expect(() =>
       launchRole({
-        praxisRoot: resolve("."),
+        flagridgeRoot: resolve("."),
         role: "ba",
         repo,
         epic: "PRX-1",
         env: {
-          PRAXIS_CLAUDE_BIN: process.execPath,
-          PRAXIS_JIRA_MODE: "cloud",
-          PRAXIS_JIRA_BASE_URL: "https://example.atlassian.net",
-          PRAXIS_JIRA_PROJECT_KEY: "PRX",
-          PRAXIS_JIRA_EMAIL: "a@b.c",
-          PRAXIS_JIRA_TOKEN: "t",
+          FLAGRIDGE_CLAUDE_BIN: process.execPath,
+          FLAGRIDGE_JIRA_MODE: "cloud",
+          FLAGRIDGE_JIRA_BASE_URL: "https://example.atlassian.net",
+          FLAGRIDGE_JIRA_PROJECT_KEY: "PRX",
+          FLAGRIDGE_JIRA_EMAIL: "a@b.c",
+          FLAGRIDGE_JIRA_TOKEN: "t",
         },
         dryLaunch: true,
       }),
@@ -1036,7 +1036,7 @@ writeFileSync(process.env.PRAXIS_CLAUDE_CAPTURE, JSON.stringify({ cwd: process.c
   });
 
   it("reports missing claude binary", () => {
-    expect(findClaudeBin({ PATH: "/nonexistent", PRAXIS_CLAUDE_BIN: "" })).toBeNull();
+    expect(findClaudeBin({ PATH: "/nonexistent", FLAGRIDGE_CLAUDE_BIN: "" })).toBeNull();
   });
 });
 
@@ -1067,14 +1067,14 @@ describe("localized issue types", () => {
       description:
         "User Story\nAs a developer\nAcceptance Criteria\nGiven When Then\nRequirement IDs\nE2-FR1",
     });
-    await provider.addComment(epicKey, "Praxis BA handoff ready. Stories: " + canon.key);
+    await provider.addComment(epicKey, "Flagridge BA handoff ready. Stories: " + canon.key);
     const got = await provider.getIssue(canon.key);
     expect(got.issueType).toBe("История");
     expect(got.semanticType).toBe("story");
     const epic = await provider.getIssue(epicKey);
     expect(epic.issueType).toBe("Эпик");
     expect(epic.semanticType).toBe("epic");
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const ba = await baAnalyzeEpic({ provider, epicKey, repo, dryRun: true });
     expect(ba.plan.some((p) => p.action === "CREATE")).toBe(false);
     expect(ba.handoff.canonicalStoryKeys).toContain(canon.key);
@@ -1138,8 +1138,8 @@ describe("localized issue types", () => {
 describe("empty property PUT + partial BA apply resume", () => {
   it("setIssueProperty succeeds on 200 empty JSON then rereads", async () => {
     const { provider, epicKey } = await seedEpic("cloud");
-    await provider.setIssueProperty(epicKey, "praxis.artifactId", "ba:PRX-1:x");
-    expect(await provider.getIssueProperty(epicKey, "praxis.artifactId")).toBe(
+    await provider.setIssueProperty(epicKey, "flagridge.artifactId", "ba:PRX-1:x");
+    expect(await provider.getIssueProperty(epicKey, "flagridge.artifactId")).toBe(
       "ba:PRX-1:x",
     );
   });
@@ -1167,8 +1167,8 @@ describe("empty property PUT + partial BA apply resume", () => {
       description:
         "User Story\nAs a developer I want reset\nAcceptance Criteria\nGiven When Then\nRequirement IDs\nE2-FR1",
     });
-    await provider.setIssueProperty(canon.key, "praxis.artifactId", `ba:${epic.key}:E2-FR1`);
-    const repo = mkdtempSync(join(tmpdir(), "praxis-jira-"));
+    await provider.setIssueProperty(canon.key, "flagridge.artifactId", `ba:${epic.key}:E2-FR1`);
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-jira-"));
     const spec = {
       logicalId: "E2-FR1",
       artifactId: `ba:${epic.key}:E2-FR1`,
@@ -1201,7 +1201,7 @@ describe("empty property PUT + partial BA apply resume", () => {
     expect(retry.handoff.readyForArchitecture).toBe(true);
     const comments = await provider.getComments(epic.key);
     const handoffs = comments.filter((c) =>
-      JSON.stringify(c.body).includes("Praxis BA handoff ready"),
+      JSON.stringify(c.body).includes("Flagridge BA handoff ready"),
     );
     expect(handoffs).toHaveLength(1);
     const again = await baAnalyzeEpic({
@@ -1212,7 +1212,7 @@ describe("empty property PUT + partial BA apply resume", () => {
     });
     const comments2 = await provider.getComments(epic.key);
     expect(
-      comments2.filter((c) => JSON.stringify(c.body).includes("Praxis BA handoff ready")),
+      comments2.filter((c) => JSON.stringify(c.body).includes("Flagridge BA handoff ready")),
     ).toHaveLength(1);
     expect(again.created).toEqual([]);
   });

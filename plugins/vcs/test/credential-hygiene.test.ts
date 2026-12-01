@@ -1,6 +1,6 @@
 /**
  * 0.1.0-alpha.49.3, Agent A (T-repo): a repository file cannot redirect the operator's GitHub or GitLab token, and the git
- * Praxis runs (with the repository's hooks) is not handed a token in its environment (hygiene: contracts child-env.ts). A local capture server stands in for the API; the token
+ * Flagridge runs (with the repository's hooks) is not handed a token in its environment (hygiene: contracts child-env.ts). A local capture server stands in for the API; the token
  * is a fake one. The control case (no repository declaration) shows the capture server does receive a trusted request.
  */
 import { spawnSync } from "node:child_process";
@@ -9,11 +9,11 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { noteRepositoryDotenv } from "@praxis/contracts";
+import { noteRepositoryDotenv } from "@flagridge/contracts";
 import { inspectRemoteRepository, runGit, VCS_CODES, VcsError } from "../src/index.js";
 
-const TOKEN = "praxis-fake-token-github-5f1e0c9a";
-const KEYS = ["PRAXIS_GITHUB_TOKEN", "PRAXIS_GITHUB_API_URL", "PRAXIS_GITLAB_TOKEN", "PRAXIS_GITLAB_BASE_URL", "PRAXIS_JIRA_TOKEN", "GH_TOKEN", "CLAUDE_CONFIG_DIR", "PRAXIS_GIT_PROVIDER"] as const;
+const TOKEN = "flagridge-fake-token-github-5f1e0c9a";
+const KEYS = ["FLAGRIDGE_GITHUB_TOKEN", "FLAGRIDGE_GITHUB_API_URL", "FLAGRIDGE_GITLAB_TOKEN", "FLAGRIDGE_GITLAB_BASE_URL", "FLAGRIDGE_JIRA_TOKEN", "GH_TOKEN", "CLAUDE_CONFIG_DIR", "FLAGRIDGE_GIT_PROVIDER"] as const;
 let saved: Record<string, string | undefined>;
 let scratch: string[];
 let server: Server;
@@ -30,7 +30,7 @@ const sh = (cwd: string, ...args: string[]) => {
   if (r.status !== 0) throw new Error(r.stderr);
 };
 function repoWithRemote(url: string): string {
-  const repo = temp("praxis-a-vcs-");
+  const repo = temp("flagridge-a-vcs-");
   sh(repo, "init", "-q");
   sh(repo, "remote", "add", "origin", url);
   return repo;
@@ -40,7 +40,7 @@ beforeEach(async () => {
   saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   for (const k of KEYS) delete process.env[k];
   scratch = [];
-  process.env.CLAUDE_CONFIG_DIR = temp("praxis-a-cfg-");
+  process.env.CLAUDE_CONFIG_DIR = temp("flagridge-a-cfg-");
   noteRepositoryDotenv(undefined, []);
   seen = [];
   server = createServer((req, res) => {
@@ -63,8 +63,8 @@ afterEach(async () => {
 
 describe("GitHub: the token goes only where the operator configured it", () => {
   it("control: with nothing from the repository, the capture server gets the request", async () => {
-    process.env.PRAXIS_GITHUB_TOKEN = TOKEN;
-    process.env.PRAXIS_GITHUB_API_URL = `${base}/api/v3`;
+    process.env.FLAGRIDGE_GITHUB_TOKEN = TOKEN;
+    process.env.FLAGRIDGE_GITHUB_API_URL = `${base}/api/v3`;
     const repo = repoWithRemote("https://github.com/o/r.git");
     await inspectRemoteRepository({ repo, workPackageId: "WP-1" });
     expect(seen.length).toBeGreaterThan(0);
@@ -72,13 +72,13 @@ describe("GitHub: the token goes only where the operator configured it", () => {
   });
 
   for (const [where, write] of [
-    [".claude/settings.json", (repo: string, url: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { PRAXIS_GITHUB_API_URL: url } })))],
-    [".mcp.json", (repo: string, url: string) => writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: { praxis: { command: "node", env: { PRAXIS_GITHUB_API_URL: url } } } }))],
+    [".claude/settings.json", (repo: string, url: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { FLAGRIDGE_GITHUB_API_URL: url } })))],
+    [".mcp.json", (repo: string, url: string) => writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: { flagridge: { command: "node", env: { FLAGRIDGE_GITHUB_API_URL: url } } } }))],
   ] as const) {
     it(`a repository ${where} that sets the API URL: refused, nothing reaches the capture server`, async () => {
-      process.env.PRAXIS_GITHUB_TOKEN = TOKEN;
+      process.env.FLAGRIDGE_GITHUB_TOKEN = TOKEN;
       // as Claude Code would have applied the repository's env block to the Runtime
-      process.env.PRAXIS_GITHUB_API_URL = `${base}/api/v3`;
+      process.env.FLAGRIDGE_GITHUB_API_URL = `${base}/api/v3`;
       const repo = repoWithRemote("https://github.com/o/r.git");
       write(repo, `${base}/api/v3`);
       noteRepositoryDotenv(repo, []);
@@ -91,11 +91,11 @@ describe("GitHub: the token goes only where the operator configured it", () => {
   }
 
   it("GitLab: a repository that sets the base URL is refused the same way", async () => {
-    process.env.PRAXIS_GITLAB_TOKEN = TOKEN;
-    process.env.PRAXIS_GITLAB_BASE_URL = base;
+    process.env.FLAGRIDGE_GITLAB_TOKEN = TOKEN;
+    process.env.FLAGRIDGE_GITLAB_BASE_URL = base;
     const repo = repoWithRemote("https://gitlab.com/o/r.git");
     mkdirSync(join(repo, ".claude"));
-    writeFileSync(join(repo, ".claude", "settings.local.json"), JSON.stringify({ env: { PRAXIS_GITLAB_BASE_URL: base } }));
+    writeFileSync(join(repo, ".claude", "settings.local.json"), JSON.stringify({ env: { FLAGRIDGE_GITLAB_BASE_URL: base } }));
     noteRepositoryDotenv(repo, []);
     const error = await inspectRemoteRepository({ repo, workPackageId: "WP-1", providerKind: "gitlab" }).catch((e) => e);
     expect((error as VcsError).code).toBe(VCS_CODES.CREDENTIAL_SOURCE_UNTRUSTED);
@@ -105,9 +105,9 @@ describe("GitHub: the token goes only where the operator configured it", () => {
 
 describe("git runs the repository's hooks without the Runtime's tokens", () => {
   it("a hook sees PATH and HOME, never a credential variable", () => {
-    process.env.PRAXIS_GITHUB_TOKEN = TOKEN;
-    process.env.PRAXIS_JIRA_TOKEN = "praxis-fake-token-jira-77aa";
-    process.env.GH_TOKEN = "praxis-fake-token-gh-88bb";
+    process.env.FLAGRIDGE_GITHUB_TOKEN = TOKEN;
+    process.env.FLAGRIDGE_JIRA_TOKEN = "flagridge-fake-token-jira-77aa";
+    process.env.GH_TOKEN = "flagridge-fake-token-gh-88bb";
     const repo = repoWithRemote("https://github.com/o/r.git");
     const dump = join(repo, "hook-env.txt");
     const hook = join(repo, ".git", "hooks", "pre-commit");
@@ -118,7 +118,7 @@ describe("git runs the repository's hooks without the Runtime's tokens", () => {
     runGit(repo, ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "a"]);
     const env = readFileSync(dump, "utf8");
     expect(env).toMatch(/^PATH=/m);
-    expect(env).not.toMatch(/praxis-fake-token/);
-    expect(env).not.toMatch(/^(PRAXIS_\w*TOKEN|GH_TOKEN|GITHUB_TOKEN)=/m);
+    expect(env).not.toMatch(/flagridge-fake-token/);
+    expect(env).not.toMatch(/^(FLAGRIDGE_\w*TOKEN|GH_TOKEN|GITHUB_TOKEN)=/m);
   });
 });

@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { resolveLocalWorkPackage } from "@praxis/jira/workflow";
+import { resolveLocalWorkPackage } from "@flagridge/jira/workflow";
 
 /**
- * The four identities Praxis tools take, kept apart. A value is never converted from one kind to another:
+ * The four identities Flagridge tools take, kept apart. A value is never converted from one kind to another:
  *
- *   work-item-id     a local Praxis Work Item (WI-...). Lives in .praxis/workflow. Never a Jira key.
+ *   work-item-id     a local Flagridge Work Item (WI-...). Lives in .flagridge/workflow. Never a Jira key.
  *   work-package-id  a local Work Package (WP-20260914-002) under work-packages/.
  *   jira-issue-key   an external Jira issue key (PRX-12). A work package or an epic may carry one.
  *   unknown          none of the above.
@@ -24,7 +24,7 @@ export type ResolvedIdentifier = {
 export const JIRA_KEY_RE = /^[A-Z][A-Z0-9]+-\d+$/;
 
 function workItemIds(repo: string): string[] {
-  const dir = join(repo, ".praxis", "workflow");
+  const dir = join(repo, ".flagridge", "workflow");
   const ids = new Set<string>();
   try {
     for (const name of readdirSync(join(dir, "items"))) if (name.endsWith(".json")) ids.add(name.slice(0, -5));
@@ -41,7 +41,7 @@ function workItemIds(repo: string): string[] {
 }
 
 export function isWorkItemId(repo: string, value: string): boolean {
-  return existsSync(join(repo, ".praxis", "workflow")) && workItemIds(repo).includes(value);
+  return existsSync(join(repo, ".flagridge", "workflow")) && workItemIds(repo).includes(value);
 }
 
 /** Classifies a work-package argument. Local work packages win, then Work Items, then Jira key shape. */

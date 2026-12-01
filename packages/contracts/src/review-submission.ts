@@ -99,7 +99,7 @@ const StoriesPayload = z.object({
 });
 
 export const ReviewSubmissionSchema = z.object({
-  contract: z.literal("praxis.review.submission"),
+  contract: z.literal("flagridge.review.submission"),
   version: z.literal(1),
   reviewId: z.string().min(1).max(100),
   view: ReviewViewSchema,
@@ -238,7 +238,7 @@ export function submissionToCommands(rawState: WorkflowState, raw: unknown): Sub
   if (submission.workItemId !== state.workItem.id) {
     return { commands: [], conflicts: [{ item: "work item", reason: `the review is for ${submission.workItemId}, the current work item is ${state.workItem.id}` }], stale: true, summary: [], details: [], affectsStories: false };
   }
-  // the decisions are recorded only once the client's dialog approved this exact batch (praxis_review_apply)
+  // the decisions are recorded only once the client's dialog approved this exact batch (flagridge_review_apply)
   const via = "approved" as const;
   /** True when a command in the plan changes, stales, excludes or restores a story (shown in the details, and gates a handed-over file). */
   let affectsStories = false;

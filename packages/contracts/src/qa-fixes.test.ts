@@ -9,7 +9,7 @@ const NOW = new Date("2026-10-26T10:00:00.000Z");
 const U = "user" as const;
 const run = (s: WorkflowState | null, c: Record<string, unknown>, channel?: typeof U) => applyWorkflowCommand(s, c, { now: NOW, ...(channel ? { channel: userChannelFor(c) } : {}) }).state;
 beforeAll(() => {
-  process.env.PRAXIS_TEST_APPROVALS = "1";
+  process.env.FLAGRIDGE_TEST_APPROVALS = "1";
 });
 
 const base = (mode: "guided" | "classic" = "guided") => {
@@ -17,7 +17,7 @@ const base = (mode: "guided" | "classic" = "guided") => {
   s = run(s, { action: "add-requirement", id: "REQ-ORD-001", statement: "View orders", acceptanceCriteria: ["List shows orders", "Search works"] });
   return s;
 };
-const submission = (s: WorkflowState, view: string, rest: Record<string, unknown>, fp: string) => ({ contract: "praxis.review.submission", version: 1, reviewId: "r", view, workItemId: s.workItem.id, baseFingerprint: fp, ...rest });
+const submission = (s: WorkflowState, view: string, rest: Record<string, unknown>, fp: string) => ({ contract: "flagridge.review.submission", version: 1, reviewId: "r", view, workItemId: s.workItem.id, baseFingerprint: fp, ...rest });
 
 describe("review fixes", () => {
   it("D06: the user marking every criterion is the acceptance of the review", () => {

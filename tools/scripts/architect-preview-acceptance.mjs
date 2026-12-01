@@ -13,19 +13,19 @@ function fail(msg) {
   process.exit(1);
 }
 
-const built = spawnSync("npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira -w @praxis/cli", {
+const built = spawnSync("npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira -w @flagridge/cli", {
   cwd: root,
   shell: true,
   encoding: "utf8",
 });
 if ((built.status ?? 1) !== 0) fail(`build failed\n${built.stderr || built.stdout}`);
 
-const { architectPreviewOp, previewFingerprint } = await import("@praxis/cli/operations");
+const { architectPreviewOp, previewFingerprint } = await import("@flagridge/cli/operations");
 const { createCanonicalMock, seedCanonicalJira, writeCanonicalRepo, WP_ID, HISTORICAL_WP_ID, LIVE_WP_TITLE } = await import("./preview-fixture.mjs");
 
 const { fetchImpl } = createCanonicalMock();
 const seeded = await seedCanonicalJira(fetchImpl);
-const repo = mkdtempSync(join(tmpdir(), "praxis-accept-arch-preview-"));
+const repo = mkdtempSync(join(tmpdir(), "flagridge-accept-arch-preview-"));
 writeCanonicalRepo(repo);
 
 function hashWpIndexes() {

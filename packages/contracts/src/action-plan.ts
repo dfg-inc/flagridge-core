@@ -11,7 +11,7 @@ import { WorkTrackingProviderSchema, WorkflowRoleSchema } from "./workflow.js";
  * fingerprint (see user-approval.ts).
  */
 
-export const ACTION_PLAN_CONTRACT = "praxis.action.plan";
+export const ACTION_PLAN_CONTRACT = "flagridge.action.plan";
 export const ACTION_PLAN_VERSION = 1;
 
 const ActionPlanBaseSchema = z.object({
@@ -76,7 +76,7 @@ export function buildActionPlan(
 ): ActionPlan {
   // Hash the plan as it will be stored (defaults applied) so the fingerprint can be recomputed by any reader.
   const body = ActionPlanBaseSchema.parse({
-    contract: "praxis.action.plan" as const,
+    contract: "flagridge.action.plan" as const,
     version: 1 as const,
     ...input,
   });

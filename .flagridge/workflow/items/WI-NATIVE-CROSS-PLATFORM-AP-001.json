@@ -1,11 +1,11 @@
 {
-  "contract": "praxis.workflow.state",
+  "contract": "flagridge.workflow.state",
   "version": "1.0.0",
   "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
-  "projectId": "praxis-core",
+  "projectId": "flagridge-core",
   "workItem": {
     "id": "WI-NATIVE-CROSS-PLATFORM-AP-001",
-    "projectId": "praxis-core",
+    "projectId": "flagridge-core",
     "title": "Native cross-platform Approval Service",
     "source": "local",
     "status": "changes_requested",
@@ -116,7 +116,7 @@
     },
     {
       "id": "REQ-NAS-004",
-      "statement": "The service is cross-platform: a platform-independent core (protocol, plans, WebAuthn, executor, ledger, audit) and thin adapters for macOS (launchd daemon, pkg), Windows (service) and Linux (systemd), distributed with Praxis with minimal setup. A platform is claimed secure only after its trust boundary has been tested on that OS; each platform's status is reported separately and honestly.",
+      "statement": "The service is cross-platform: a platform-independent core (protocol, plans, WebAuthn, executor, ledger, audit) and thin adapters for macOS (launchd daemon, pkg), Windows (service) and Linux (systemd), distributed with Flagridge with minimal setup. A platform is claimed secure only after its trust boundary has been tested on that OS; each platform's status is reported separately and honestly.",
       "revision": 1,
       "status": "proposed",
       "acceptanceCriteria": [
@@ -141,7 +141,7 @@
         {
           "id": "REQ-NAS-004-AC-04",
           "requirementId": "REQ-NAS-004",
-          "statement": "The Runtime client and praxis_doctor report service health, version, compatibility and isolation; installing the .mcpb alone never claims OS-level isolation; no approval material is ever written to a user repository.",
+          "statement": "The Runtime client and flagridge_doctor report service health, version, compatibility and isolation; installing the .mcpb alone never claims OS-level isolation; no approval material is ever written to a user repository.",
           "revision": 1
         }
       ],
@@ -154,7 +154,7 @@
       "id": "approval-service-core",
       "name": "Approval Service core and trusted executor",
       "kind": "module",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "localPath": "tools/approval-service",
       "responsibilities": [
         "IPC protocol: submit, status, execute, health; no approve or sign message",
@@ -173,12 +173,12 @@
       "id": "runtime-client",
       "name": "Runtime client and delegation",
       "kind": "module",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "localPath": "packages/contracts",
       "responsibilities": [
         "Strict IPC schemas and client; assessApprovalService judges isolation from file ownership evidence, never from the service's say-so",
         "Delegate that hands commit, push and merge request to the service and fails closed on an absent, incompatible or unisolated service",
-        "vcs and guardWrite integration; praxis_doctor reports the service"
+        "vcs and guardWrite integration; flagridge_doctor reports the service"
       ],
       "requirementIds": [
         "REQ-NAS-001",
@@ -194,10 +194,10 @@
       "id": "platform-adapters-installers",
       "name": "Platform adapters and installer artifacts",
       "kind": "module",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "localPath": "tools/approval-service/platform",
       "responsibilities": [
-        "Per-OS paths, isolation probe, install, upgrade, backup, rollback, health and uninstall as scripts and data; no privileged command is run by Praxis",
+        "Per-OS paths, isolation probe, install, upgrade, backup, rollback, health and uninstall as scripts and data; no privileged command is run by Flagridge",
         "macOS launchd daemon and unsigned .pkg with preinstall/postinstall/ctl; Linux self-contained tarball with install.sh and hardened systemd unit; Windows zip with install.ps1 and a C# service host",
         "Each platform's status reported separately: Linux LINUX-CONTAINER PASS, macOS OS-ISOLATION BLOCKED pending operator, Windows UNTESTED"
       ],
@@ -213,7 +213,7 @@
   ],
   "handoffs": [
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -269,7 +269,7 @@
       "fingerprint": "sha256:42b08b7b770d5911f2db3afdc23f246b24d6879e1b26540574bf0d2a0fdb4946"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -341,7 +341,7 @@
       "fingerprint": "sha256:26697301addb006bd971a4d4b17a97e0693bfefa5ed15f0393a329911a8e24eb"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -379,7 +379,7 @@
       "fingerprint": "sha256:faedade4626f395f9fef69921bc0b17f0803879ca5671f4880269b439b096ca8"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -415,7 +415,7 @@
       "fingerprint": "sha256:6adc9328db9708288bea57bf7655ee06209c75610b659e154cf0ef410e6588e1"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -451,7 +451,7 @@
       "fingerprint": "sha256:929eaa1fee8ccde3f9350b4b36c1c39f3ec95c7d247e44e53045f5d25d0aa974"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -487,7 +487,7 @@
       "fingerprint": "sha256:ecaa29a1d0a725b79b6ffc1db4a8c877f800523b1d408f0b17aca31c8d007cc9"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -523,7 +523,7 @@
       "fingerprint": "sha256:665e2438a74a2c6e563fb95e8e820a2f558a519cbdd9bf5f45d68bb4bffb0fb6"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -559,7 +559,7 @@
       "fingerprint": "sha256:dac2a1c0ed9a185816edb3f643898dbb144761eba0a296bd78596e1ad3b911ff"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -595,7 +595,7 @@
       "fingerprint": "sha256:8ed1941d7cf627ca7fe5b67f4edf4d0d5880a514b82f0fd7b0a21087f97a8285"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -631,7 +631,7 @@
       "fingerprint": "sha256:a60d27ebdf8814bea3aba88d45b0029d135146fe5f11f851a12767a563804796"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -667,7 +667,7 @@
       "fingerprint": "sha256:6b0f80ec59c3ec27e0bd524a422eebb85af0d982ce95cbe7af32cf12d821e681"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -703,7 +703,7 @@
       "fingerprint": "sha256:bef930213432f1238bb4c1587e4e423812248074d94d40909d4eb80b22bb1971"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -739,7 +739,7 @@
       "fingerprint": "sha256:291f79245a84158ffbf28af4742502581f7174cd4d7a933698639a3238e145db"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -775,7 +775,7 @@
       "fingerprint": "sha256:ad1810e5bdf5f5baa80996145b66f0636381221f113a2501ca62b7f551a84118"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-NATIVE-CROSS-PLATFORM-AP-001",
       "workItemId": "WI-NATIVE-CROSS-PLATFORM-AP-001",
@@ -821,7 +821,7 @@
         "runtime-client"
       ],
       "owner": "developer",
-      "summary": "The standalone CLI loaded repository .env files with no key filter, so a repository could set PRAXIS_SECURITY_MODE=compatibility (or an approval-service endpoint) for CLI runs.",
+      "summary": "The standalone CLI loaded repository .env files with no key filter, so a repository could set FLAGRIDGE_SECURITY_MODE=compatibility (or an approval-service endpoint) for CLI runs.",
       "evidence": [
         "reproduced by the independent reviewer in a temporary repository; fixed by using the filtered loader; regression test in dotenv-trust.test.ts"
       ],
@@ -926,7 +926,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-004-AC-02"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{\"summary\":\"LINUX-CONTAINER PASS\",\"failedChecks\":0,\"exit\":0}",
       "observed": "{\"summary\":\"no result\",\"failedChecks\":0,\"exit\":null}",
@@ -956,7 +956,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-004-AC-02"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{}",
       "observed": "browser or deployed end-to-end execution is unavailable",
@@ -986,7 +986,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-005-AC-01"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{\"summary\":\"LINUX-CONTAINER PASS\",\"failedChecks\":0,\"exit\":0}",
       "observed": "{\"summary\":\"no result\",\"failedChecks\":0,\"exit\":null}",
@@ -1016,7 +1016,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-005-AC-02"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{\"daemonPlist\":true,\"agentPlist\":false,\"ctl\":true,\"signed\":false}",
       "observed": "The built-in Node.js runtime cannot start \"Claude Helper (Plugin)\" as a Node.js subprocess (child_process.fork or process.execPath). Install Node.js and turn off \"Use built-in Node.js for MCP\" in Settings > Extensions > Advanced settings, or avoid spawning Node from this server.",
@@ -1046,7 +1046,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-007-AC-01"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{\"result\":\"PASS service-delegation\",\"steps\":10}",
       "observed": "{\"result\":\"FAIL: \",\"steps\":0}",
@@ -1076,7 +1076,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-001-AC-03"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "acceptance/quality-checks.mjs",
       "expected": "{}",
       "observed": "browser or deployed end-to-end execution is unavailable",
@@ -1106,7 +1106,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-005-AC-03"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{}",
       "observed": "browser or deployed end-to-end execution is unavailable",
@@ -1136,7 +1136,7 @@
       "acceptanceCriterionIds": [
         "US-NAS-005-AC-04"
       ],
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "file": "quality-checks.mjs",
       "expected": "{}",
       "observed": "browser or deployed end-to-end execution is unavailable",
@@ -2144,7 +2144,7 @@
       "objective": "Each platform has an installer with compatibility checks, backup, rollback, health and uninstall, and its status is reported as what was actually run.",
       "userValue": "Installation never surprises the owner and never destroys the record of past approvals.",
       "preconditions": [
-        "The owner holds administrator rights; Praxis never runs the privileged steps itself"
+        "The owner holds administrator rights; Flagridge never runs the privileged steps itself"
       ],
       "happyPath": [
         "Check changes nothing",
@@ -2439,7 +2439,7 @@
     {
       "revision": 1,
       "stage": "draft",
-      "note": "Praxis must ship an Approval Service that runs under an isolated OS identity on macOS, Windows and Linux, presents the exact operation to a human who approves with WebAuthn (Touch ID, Windows Hello, FIDO2), and executes approved Git operations (commit, push, merge request) itself, so the AI agent can only request and read status. Platform adapters isolate the OS-specific parts; macOS is implemented and tested first, Windows and Linux are reported separately and honestly."
+      "note": "Flagridge must ship an Approval Service that runs under an isolated OS identity on macOS, Windows and Linux, presents the exact operation to a human who approves with WebAuthn (Touch ID, Windows Hello, FIDO2), and executes approved Git operations (commit, push, merge request) itself, so the AI agent can only request and read status. Platform adapters isolate the OS-specific parts; macOS is implemented and tested first, Windows and Linux are reported separately and honestly."
     },
     {
       "revision": 2,

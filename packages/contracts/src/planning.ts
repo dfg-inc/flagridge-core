@@ -1482,7 +1482,7 @@ export function nextStep(rawState: WorkflowState): NextStep {
     blockers: [
       ...state.blockers,
       ...(untrusted.length
-        ? [`${untrusted.length} acceptance(s) in this work item are not backed by a Praxis decision record on this computer (${untrusted.map((s) => `${s.label}: ${s.status}`).slice(0, 6).join("; ")}${untrusted.length > 6 ? "; ..." : ""}); they do not count until the user accepts them again in the review`]
+        ? [`${untrusted.length} acceptance(s) in this work item are not backed by a Flagridge decision record on this computer (${untrusted.map((s) => `${s.label}: ${s.status}`).slice(0, 6).join("; ")}${untrusted.length > 6 ? "; ..." : ""}); they do not count until the user accepts them again in the review`]
         : []),
     ],
   };
@@ -1494,20 +1494,20 @@ export function nextStep(rawState: WorkflowState): NextStep {
         role: "ba",
         action: open.length > 0 ? "answer-open-questions" : state.requirements.length === 0 ? "write-requirements" : "advance-to-review",
         summary: open.length > 0 ? `Answer ${open.length} open question(s), then record the requirements.` : state.requirements.length === 0 ? "Gather the input, then record requirements with acceptance criteria." : "Requirements exist: open the HTML review.",
-        tools: ["praxis_workflow_preview", "praxis_workflow_apply"],
-        skills: ["praxis-ba:local-workflow"],
+        tools: ["flagridge_workflow_preview", "flagridge_workflow_apply"],
+        skills: ["flagridge-ba:local-workflow"],
         userDecision: open.length > 0,
       };
     case "requirements":
-      return { ...base, role: "ba", action: "finish-requirements", summary: "Complete requirements and acceptance criteria, then open the review.", tools: ["praxis_workflow_apply"], skills: ["praxis-ba:local-workflow"], userDecision: false };
+      return { ...base, role: "ba", action: "finish-requirements", summary: "Complete requirements and acceptance criteria, then open the review.", tools: ["flagridge_workflow_apply"], skills: ["flagridge-ba:local-workflow"], userDecision: false };
     case "requirements_review":
       return {
         ...base,
         role: "ba",
         action: progress.complete && acceptanceStatus(state, "requirements_review") === "accepted" ? "advance-to-prototype" : "review-requirements",
         summary: progress.complete && acceptanceStatus(state, "requirements_review") === "accepted" ? "All criteria are accepted: move to the prototype." : progress.complete ? "Every criterion is marked, but the review is not recorded as accepted: ask the user to open the review again and accept." : `Review requirements in HTML: ${progress.accepted}/${progress.criteria} criteria accepted, ${progress.pending} pending, ${progress.rejected} rejected.`,
-        tools: ["praxis_review_render", "praxis_review_apply"],
-        skills: ["praxis-ba:requirements-review"],
+        tools: ["flagridge_review_render", "flagridge_review_apply"],
+        skills: ["flagridge-ba:requirements-review"],
         userDecision: !(progress.complete && acceptanceStatus(state, "requirements_review") === "accepted"),
       };
     case "prototype":
@@ -1516,8 +1516,8 @@ export function nextStep(rawState: WorkflowState): NextStep {
         role: "ba",
         action: !state.prototype ? "build-prototype" : acceptanceStatus(state, "prototype") === "accepted" ? "advance-to-story-plan" : "review-prototype",
         summary: !state.prototype ? "Inspect the frontend (or the API) and build the prototype on mock data." : acceptanceStatus(state, "prototype") === "accepted" ? "Prototype accepted: plan the stories." : `Review prototype r${state.prototype.revision}; ${state.prototype.feedback.filter((f) => !f.resolved).length} open feedback item(s).`,
-        tools: ["praxis_frontend_discover", "praxis_workflow_apply", "praxis_review_render"],
-        skills: ["praxis-ba:prototype"],
+        tools: ["flagridge_frontend_discover", "flagridge_workflow_apply", "flagridge_review_render"],
+        skills: ["flagridge-ba:prototype"],
         userDecision: Boolean(state.prototype) && acceptanceStatus(state, "prototype") !== "accepted",
       };
     case "story_plan":
@@ -1526,8 +1526,8 @@ export function nextStep(rawState: WorkflowState): NextStep {
         role: "ba",
         action: !state.storyPlan ? "write-story-plan" : acceptanceStatus(state, "story_plan") !== "accepted" ? "review-story-plan" : state.storyPlan.entries.every((e) => e.status !== "planned") ? "advance-to-stories-review" : "detail-stories",
         summary: !state.storyPlan ? "Write a short story plan: one line per story, what it covers, which REQ and AC." : acceptanceStatus(state, "story_plan") !== "accepted" ? "Review and agree the story plan." : state.storyPlan.entries.every((e) => e.status !== "planned") ? "Every planned story is detailed: move on to the stories review." : `Plan agreed: write the detailed stories (${state.storyPlan.entries.filter((e) => e.status === "planned").length} left).`,
-        tools: ["praxis_workflow_apply", "praxis_review_render"],
-        skills: ["praxis-ba:story-plan"],
+        tools: ["flagridge_workflow_apply", "flagridge_review_render"],
+        skills: ["flagridge-ba:story-plan"],
         userDecision: Boolean(state.storyPlan) && acceptanceStatus(state, "story_plan") !== "accepted",
       };
     case "stories_review": {
@@ -1537,24 +1537,24 @@ export function nextStep(rawState: WorkflowState): NextStep {
         role: "ba",
         action: coverage.ok ? (acceptanceStatus(state, "stories_review") === "accepted" ? "advance-to-architecture" : "review-stories") : "fix-coverage",
         summary: coverage.ok ? "Review the stories in HTML, item by item." : `Coverage gaps: ${[...coverage.gaps.map((g) => g.reason), ...coverage.requirementsWithoutStories.map((id) => `${id} has no story`)].join("; ")}`,
-        tools: ["praxis_review_render", "praxis_workflow_inspect"],
-        skills: ["praxis-ba:stories-review"],
+        tools: ["flagridge_review_render", "flagridge_workflow_inspect"],
+        skills: ["flagridge-ba:stories-review"],
         userDecision: coverage.ok,
         blockers: [...base.blockers, ...(coverage.ok ? [] : ["coverage gaps"])],
       };
     }
     case "architecture": {
       const proposed = state.contracts.filter((c) => c.status !== "agreed");
-      return { ...base, role: "architect", action: proposed.length ? "agree-contracts" : "design-services", summary: proposed.length ? `Ask the user to agree ${proposed.length} contract(s) (${proposed.map((c) => c.id).join(", ")}) in the contracts review; implementation waits for it.` : "Map requirements to services and repositories, propose cross-service contracts and implementation order.", tools: proposed.length ? ["praxis_review_render", "praxis_review_apply"] : ["praxis_workflow_apply", "praxis_repository_inspect"], skills: ["praxis-architect:local-workflow"], userDecision: true };
+      return { ...base, role: "architect", action: proposed.length ? "agree-contracts" : "design-services", summary: proposed.length ? `Ask the user to agree ${proposed.length} contract(s) (${proposed.map((c) => c.id).join(", ")}) in the contracts review; implementation waits for it.` : "Map requirements to services and repositories, propose cross-service contracts and implementation order.", tools: proposed.length ? ["flagridge_review_render", "flagridge_review_apply"] : ["flagridge_workflow_apply", "flagridge_repository_inspect"], skills: ["flagridge-architect:local-workflow"], userDecision: true };
     }
     case "development": {
       const pending = state.services.filter((s) => !state.implementationUnits.some((u) => u.serviceId === s.id && !u.stale));
-      return { ...base, role: "developer", action: pending.length ? "implement-service" : "advance-to-quality", summary: pending.length ? `Implement in order; pending: ${pending.map((s) => s.id).join(", ")}.` : "All services have implementation records: hand over to Quality.", tools: ["praxis_repository_brief", "praxis_workflow_apply"], skills: ["praxis-developer:local-workflow"], userDecision: false };
+      return { ...base, role: "developer", action: pending.length ? "implement-service" : "advance-to-quality", summary: pending.length ? `Implement in order; pending: ${pending.map((s) => s.id).join(", ")}.` : "All services have implementation records: hand over to Quality.", tools: ["flagridge_repository_brief", "flagridge_workflow_apply"], skills: ["flagridge-developer:local-workflow"], userDecision: false };
     }
     case "quality":
-      return { ...base, role: "quality", action: "verify", summary: "Verify each service and then the whole feature; return findings to Development if needed.", tools: ["praxis_workflow_apply", "praxis_quality_review"], skills: ["praxis-quality:local-workflow"], userDecision: false };
+      return { ...base, role: "quality", action: "verify", summary: "Verify each service and then the whole feature; return findings to Development if needed.", tools: ["flagridge_workflow_apply", "flagridge_quality_review"], skills: ["flagridge-quality:local-workflow"], userDecision: false };
     case "delivery":
-      return { ...base, role: "developer", action: "deliver", summary: "Prepare the Git delivery (commit, push, merge request) through the protected tools.", tools: ["praxis_developer_git_preview"], skills: ["praxis-developer:present-plan"], userDecision: true };
+      return { ...base, role: "developer", action: "deliver", summary: "Prepare the Git delivery (commit, push, merge request) through the protected tools.", tools: ["flagridge_developer_git_preview"], skills: ["flagridge-developer:present-plan"], userDecision: true };
   }
 }
 
@@ -1681,7 +1681,7 @@ export function applyPlanningCommand(state: WorkflowState, rawCommand: PlanningC
   if (isUserDecision(rawCommand as never) && !verified) {
     throw new WorkflowError(
       "USER_DECISION_REQUIRED",
-      `${rawCommand.action} records that the user accepted or rejected something. It cannot come from the agent: the user sends them from the HTML review (praxis_review_render, Save) and approves exactly those decisions in the client's dialog (praxis_review_apply).`,
+      `${rawCommand.action} records that the user accepted or rejected something. It cannot come from the agent: the user sends them from the HTML review (flagridge_review_render, Save) and approves exactly those decisions in the client's dialog (flagridge_review_apply).`,
     );
   }
   const command = ("via" in rawCommand ? { ...rawCommand, via: verified ?? "chat" } : rawCommand) as PlanningCommand;
@@ -1699,7 +1699,7 @@ export function applyPlanningCommand(state: WorkflowState, rawCommand: PlanningC
         if (!owner) throw missing("MISSING_ACCEPTANCE_CRITERION", `${edit.id} is not an acceptance criterion of any active requirement`);
         const criterion = owner.acceptanceCriteria.find((c) => c.id === edit.id)!;
         if (edit.expectedRevision !== undefined && edit.expectedRevision !== criterion.revision) {
-          throw new WorkflowError("ACCEPTANCE_REVISION_CONFLICT", `${edit.id} is at revision ${criterion.revision}, not ${edit.expectedRevision}: it changed after you read it. Read it again (praxis_workflow_inspect, view requirements) and propose the edit again.`);
+          throw new WorkflowError("ACCEPTANCE_REVISION_CONFLICT", `${edit.id} is at revision ${criterion.revision}, not ${edit.expectedRevision}: it changed after you read it. Read it again (flagridge_workflow_inspect, view requirements) and propose the edit again.`);
         }
         byRequirement.set(owner.id, [...(byRequirement.get(owner.id) ?? []), { id: edit.id, statement: edit.statement }]);
       }

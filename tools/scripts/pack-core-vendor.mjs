@@ -17,15 +17,15 @@ const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).ver
 const dest = process.argv[2] ? resolve(process.argv[2]) : join(root, "dist", "vendor", version);
 
 const PACKAGES = [
-  { npmName: "@praxis/contracts", dir: "packages/contracts", files: ["dist"] },
-  { npmName: "@praxis/project-config", dir: "packages/project-config", files: ["dist"] },
-  { npmName: "@praxis/knowledge", dir: "packages/knowledge", files: ["dist", "bin", "dataset/templates"] },
-  { npmName: "@praxis/catalog", dir: "packages/catalog", files: ["dist", "catalog.json"] },
-  { npmName: "@praxis/testing", dir: "packages/testing", files: ["dist"] },
-  { npmName: "@praxis/jira", dir: "plugins/jira", files: ["dist", "tools", "skills", ".claude-plugin", "README.md"] },
-  { npmName: "@praxis/vcs", dir: "plugins/vcs", files: ["dist", "README.md"] },
-  { npmName: "@praxis/cli", dir: "packages/cli", files: ["dist", "bin", "README.md"] },
-  { npmName: "@praxis/plugin-sdk", dir: "packages/plugin-sdk", files: ["dist", "bin"] },
+  { npmName: "@flagridge/contracts", dir: "packages/contracts", files: ["dist"] },
+  { npmName: "@flagridge/project-config", dir: "packages/project-config", files: ["dist"] },
+  { npmName: "@flagridge/knowledge", dir: "packages/knowledge", files: ["dist", "bin", "dataset/templates"] },
+  { npmName: "@flagridge/catalog", dir: "packages/catalog", files: ["dist", "catalog.json"] },
+  { npmName: "@flagridge/testing", dir: "packages/testing", files: ["dist"] },
+  { npmName: "@flagridge/jira", dir: "plugins/jira", files: ["dist", "tools", "skills", ".claude-plugin", "README.md"] },
+  { npmName: "@flagridge/vcs", dir: "plugins/vcs", files: ["dist", "README.md"] },
+  { npmName: "@flagridge/cli", dir: "packages/cli", files: ["dist", "bin", "README.md"] },
+  { npmName: "@flagridge/plugin-sdk", dir: "packages/plugin-sdk", files: ["dist", "bin"] },
 ];
 
 function fail(msg) {
@@ -42,11 +42,11 @@ function tgzBasename(npmName) {
   return `${npmName.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
 }
 
-function pinPraxisDeps(pkg) {
+function pinFlagridgeDeps(pkg) {
   for (const section of ["dependencies", "devDependencies", "peerDependencies"]) {
     if (!pkg[section]) continue;
     for (const name of Object.keys(pkg[section])) {
-      if (name.startsWith("@praxis/")) pkg[section][name] = version;
+      if (name.startsWith("@flagridge/")) pkg[section][name] = version;
     }
   }
   delete pkg.private;
@@ -54,13 +54,13 @@ function pinPraxisDeps(pkg) {
 }
 
 mkdirSync(dest, { recursive: true });
-const stageBase = mkdtempSync(join(tmpdir(), "praxis-core-pack-"));
+const stageBase = mkdtempSync(join(tmpdir(), "flagridge-core-pack-"));
 const listed = [];
 for (const spec of PACKAGES) {
   const src = join(root, spec.dir);
   const stage = join(stageBase, spec.npmName.replace(/[/@]/g, "-"));
   mkdirSync(stage, { recursive: true });
-  const pkg = pinPraxisDeps(
+  const pkg = pinFlagridgeDeps(
     structuredClone(JSON.parse(readFileSync(join(src, "package.json"), "utf8"))),
   );
   pkg.files = spec.files;

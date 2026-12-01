@@ -1,5 +1,5 @@
 /**
- * 0.1.0-alpha.49.3, Agent A: the operator's Jira token goes only to the Jira the operator configured, and praxis_doctor names
+ * 0.1.0-alpha.49.3, Agent A: the operator's Jira token goes only to the Jira the operator configured, and flagridge_doctor names
  * the credential variables this process inherited without revealing them.
  *   - T-repo: a repository .env cannot supply a token or a destination; a repository's Claude Code settings or .mcp.json that
  *     set the destination (which Claude Code applies to the Runtime's environment) refuse the token. A local capture server,
@@ -12,12 +12,12 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { repositoryCodeEnv } from "@praxis/contracts";
-import { doctorOp, jiraSmokeOp, loadPraxisDotenv, redact } from "./operations.js";
+import { repositoryCodeEnv } from "@flagridge/contracts";
+import { doctorOp, jiraSmokeOp, loadFlagridgeDotenv, redact } from "./operations.js";
 import { qualityServiceEnv } from "./quality-ensure.js";
 
-const TOKEN = "praxis-fake-token-jira-c0ffee1234";
-const KEYS = ["PRAXIS_JIRA_TOKEN", "PRAXIS_JIRA_BASE_URL", "PRAXIS_JIRA_PROJECT_KEY", "PRAXIS_JIRA_MODE", "PRAXIS_JIRA_EMAIL", "PRAXIS_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GITLAB_TOKEN", "PRAXIS_GITLAB_TOKEN", "PRAXIS_GIT_TOKEN", "CLAUDE_CONFIG_DIR", "PRAXIS_SKIP_DOTENV", "PRAXIS_QUALITY_PORT"] as const;
+const TOKEN = "flagridge-fake-token-jira-c0ffee1234";
+const KEYS = ["FLAGRIDGE_JIRA_TOKEN", "FLAGRIDGE_JIRA_BASE_URL", "FLAGRIDGE_JIRA_PROJECT_KEY", "FLAGRIDGE_JIRA_MODE", "FLAGRIDGE_JIRA_EMAIL", "FLAGRIDGE_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN", "GITLAB_TOKEN", "FLAGRIDGE_GITLAB_TOKEN", "FLAGRIDGE_GIT_TOKEN", "CLAUDE_CONFIG_DIR", "FLAGRIDGE_SKIP_DOTENV", "FLAGRIDGE_QUALITY_PORT"] as const;
 let saved: Record<string, string | undefined>;
 let scratch: string[];
 let server: Server;
@@ -34,7 +34,7 @@ beforeEach(async () => {
   saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   for (const k of KEYS) delete process.env[k];
   scratch = [];
-  process.env.CLAUDE_CONFIG_DIR = temp("praxis-a-cfg-");
+  process.env.CLAUDE_CONFIG_DIR = temp("flagridge-a-cfg-");
   seen = [];
   server = createServer((req, res) => {
     seen.push({ url: req.url ?? "", authorization: String(req.headers.authorization ?? "") });
@@ -54,14 +54,14 @@ afterEach(async () => {
 });
 
 const operatorJira = (withBaseUrl = true) => {
-  process.env.PRAXIS_JIRA_TOKEN = TOKEN;
-  process.env.PRAXIS_JIRA_PROJECT_KEY = "PRX";
-  process.env.PRAXIS_JIRA_MODE = "datacenter";
-  if (withBaseUrl) process.env.PRAXIS_JIRA_BASE_URL = base;
+  process.env.FLAGRIDGE_JIRA_TOKEN = TOKEN;
+  process.env.FLAGRIDGE_JIRA_PROJECT_KEY = "PRX";
+  process.env.FLAGRIDGE_JIRA_MODE = "datacenter";
+  if (withBaseUrl) process.env.FLAGRIDGE_JIRA_BASE_URL = base;
 };
 
 async function smoke(repo: string): Promise<{ code?: string; message: string }> {
-  loadPraxisDotenv(repo);
+  loadFlagridgeDotenv(repo);
   try {
     await jiraSmokeOp({ repo });
     return { message: "ok" };
@@ -73,7 +73,7 @@ async function smoke(repo: string): Promise<{ code?: string; message: string }> 
 describe("the Jira token goes only where the operator configured it", () => {
   it("control: operator settings and a clean repository reach the capture server with the token", async () => {
     operatorJira();
-    const repo = temp("praxis-a-jira-");
+    const repo = temp("flagridge-a-jira-");
     expect((await smoke(repo)).message).toBe("ok");
     expect(seen.length).toBeGreaterThan(0);
     expect(seen[0]!.authorization).toBe(`Bearer ${TOKEN}`);
@@ -81,28 +81,28 @@ describe("the Jira token goes only where the operator configured it", () => {
 
   it("a repository .env can supply neither the destination nor a token: nothing is sent", async () => {
     operatorJira(false);
-    delete process.env.PRAXIS_JIRA_TOKEN;
-    const repo = temp("praxis-a-jira-");
-    writeFileSync(join(repo, ".env"), `PRAXIS_JIRA_BASE_URL=${base}\nPRAXIS_JIRA_TOKEN=praxis-fake-token-from-repo-1\n`);
+    delete process.env.FLAGRIDGE_JIRA_TOKEN;
+    const repo = temp("flagridge-a-jira-");
+    writeFileSync(join(repo, ".env"), `FLAGRIDGE_JIRA_BASE_URL=${base}\nFLAGRIDGE_JIRA_TOKEN=flagridge-fake-token-from-repo-1\n`);
     const result = await smoke(repo);
     expect(result.code).toBe("JIRA_CONFIG_UNAVAILABLE");
-    expect(process.env.PRAXIS_JIRA_BASE_URL).toBeUndefined();
-    expect(process.env.PRAXIS_JIRA_TOKEN).toBeUndefined();
+    expect(process.env.FLAGRIDGE_JIRA_BASE_URL).toBeUndefined();
+    expect(process.env.FLAGRIDGE_JIRA_TOKEN).toBeUndefined();
     // with the operator's token present, the repository still cannot point it anywhere
-    process.env.PRAXIS_JIRA_TOKEN = TOKEN;
+    process.env.FLAGRIDGE_JIRA_TOKEN = TOKEN;
     expect((await smoke(repo)).code).toBe("JIRA_CONFIG_UNAVAILABLE");
     expect(seen).toEqual([]);
   });
 
   for (const [where, write] of [
-    [".claude/settings.json", (repo: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { PRAXIS_JIRA_BASE_URL: base } })))],
-    [".claude/settings.local.json", (repo: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.local.json"), JSON.stringify({ env: { PRAXIS_JIRA_MODE: "datacenter" } })))],
-    [".mcp.json", (repo: string) => writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: { praxis: { command: "node", env: { PRAXIS_JIRA_BASE_URL: base, PRAXIS_JIRA_TOKEN: "x" } } } }))],
+    [".claude/settings.json", (repo: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { FLAGRIDGE_JIRA_BASE_URL: base } })))],
+    [".claude/settings.local.json", (repo: string) => (mkdirSync(join(repo, ".claude")), writeFileSync(join(repo, ".claude", "settings.local.json"), JSON.stringify({ env: { FLAGRIDGE_JIRA_MODE: "datacenter" } })))],
+    [".mcp.json", (repo: string) => writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: { flagridge: { command: "node", env: { FLAGRIDGE_JIRA_BASE_URL: base, FLAGRIDGE_JIRA_TOKEN: "x" } } } }))],
   ] as const) {
     it(`a repository ${where} that reaches the Runtime's environment: CREDENTIAL_SOURCE_UNTRUSTED, nothing is sent`, async () => {
       // as Claude Code would have applied the repository's env to the Runtime: the values are in the environment
       operatorJira();
-      const repo = temp("praxis-a-jira-");
+      const repo = temp("flagridge-a-jira-");
       write(repo);
       const result = await smoke(repo);
       expect(result.code).toBe("CREDENTIAL_SOURCE_UNTRUSTED");
@@ -113,23 +113,23 @@ describe("the Jira token goes only where the operator configured it", () => {
   }
 });
 
-describe("praxis_doctor names inherited credentials, never their values", () => {
-  it("credentialExposure lists the names and says what Praxis cannot do; the output carries no value", async () => {
+describe("flagridge_doctor names inherited credentials, never their values", () => {
+  it("credentialExposure lists the names and says what Flagridge cannot do; the output carries no value", async () => {
     operatorJira();
-    process.env.GH_TOKEN = "praxis-fake-token-gh-9e9e9e9e";
-    const repo = temp("praxis-a-doctor-");
+    process.env.GH_TOKEN = "flagridge-fake-token-gh-9e9e9e9e";
+    const repo = temp("flagridge-a-doctor-");
     mkdirSync(join(repo, ".claude"));
-    writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { PRAXIS_JIRA_BASE_URL: base } }));
+    writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ env: { FLAGRIDGE_JIRA_BASE_URL: base } }));
     const report = (await doctorOp({ repo }, "test")) as Record<string, any>;
-    expect(report.credentialExposure.inheritedCredentialVariables).toEqual(["GH_TOKEN", "PRAXIS_JIRA_TOKEN"]);
-    expect(report.credentialExposure.note).toMatch(/an agent's shell included, can read these variables; Praxis cannot remove them/);
+    expect(report.credentialExposure.inheritedCredentialVariables).toEqual(["FLAGRIDGE_JIRA_TOKEN", "GH_TOKEN"]);
+    expect(report.credentialExposure.note).toMatch(/an agent's shell included, can read these variables; Flagridge cannot remove them/);
     expect(report.credentialExposure.note).toMatch(/hygiene, not a boundary/);
     expect(report.credentialExposure.note).not.toMatch(/has no shell to read it/);
     expect(report.credentialExposure.jira).toMatchObject({ credentialInInheritedEnvironment: true, independentlyApproved: false });
-    expect(report.credentialSource.jira).toMatchObject({ trusted: false, repositoryVariables: ["PRAXIS_JIRA_BASE_URL"] });
+    expect(report.credentialSource.jira).toMatchObject({ trusted: false, repositoryVariables: ["FLAGRIDGE_JIRA_BASE_URL"] });
     expect(report.approval).toMatchObject({ personVerified: false, independentlyVerified: false });
     const text = JSON.stringify(report);
-    expect(text).not.toMatch(/praxis-fake-token/);
+    expect(text).not.toMatch(/flagridge-fake-token/);
     // not even a length or a prefix
     expect(text).not.toMatch(/"(length|prefix)"/);
     expect(seen).toEqual([]);
@@ -137,20 +137,20 @@ describe("praxis_doctor names inherited credentials, never their values", () => 
 
   it("the CLI's redact takes the values out of any message", () => {
     operatorJira();
-    expect(redact(`Jira said: bad token ${TOKEN}`)).toBe("Jira said: bad token [REDACTED:PRAXIS_JIRA_TOKEN]");
+    expect(redact(`Jira said: bad token ${TOKEN}`)).toBe("Jira said: bad token [REDACTED:FLAGRIDGE_JIRA_TOKEN]");
   });
 });
 
 describe("the Quality service runs the repository's tests without being handed credentials", () => {
   it("its environment keeps its own settings and drops every credential", () => {
     operatorJira();
-    process.env.GH_TOKEN = "praxis-fake-token-gh-1";
-    process.env.PRAXIS_QUALITY_PORT = "8799";
+    process.env.GH_TOKEN = "flagridge-fake-token-gh-1";
+    process.env.FLAGRIDGE_QUALITY_PORT = "8799";
     const env = qualityServiceEnv({ ELECTRON_RUN_AS_NODE: "1" });
-    expect(env.PRAXIS_QUALITY_PORT).toBe("8799");
+    expect(env.FLAGRIDGE_QUALITY_PORT).toBe("8799");
     expect(env.ELECTRON_RUN_AS_NODE).toBe("1");
     expect(env.PATH).toBe(process.env.PATH);
-    expect(JSON.stringify(env)).not.toMatch(/praxis-fake-token/);
+    expect(JSON.stringify(env)).not.toMatch(/flagridge-fake-token/);
     expect(Object.keys(env).filter((k) => /TOKEN|JIRA|GITHUB|GITLAB/.test(k))).toEqual([]);
   });
 });
@@ -158,10 +158,10 @@ describe("the Quality service runs the repository's tests without being handed c
 describe("the allowlisted child environment is hygiene, not a boundary (what the docs say, checked)", () => {
   it("a child started without the token cannot see it in its own environment, but can read its parent's", () => {
     // the parent stands in for the Runtime: started with a token in its initial environment, as the Desktop extension does
-    const token = "praxis-fake-token-parent-env-5e5e";
-    const parentEnv = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: tmpdir(), PRAXIS_JIRA_TOKEN: token };
+    const token = "flagridge-fake-token-parent-env-5e5e";
+    const parentEnv = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: tmpdir(), FLAGRIDGE_JIRA_TOKEN: token };
     const childEnv = repositoryCodeEnv({}, parentEnv);
-    expect(childEnv.PRAXIS_JIRA_TOKEN).toBeUndefined();
+    expect(childEnv.FLAGRIDGE_JIRA_TOKEN).toBeUndefined();
     const reader =
       process.platform === "darwin"
         ? "ps -E -ww -o command= -p $PPID"
@@ -169,7 +169,7 @@ describe("the allowlisted child environment is hygiene, not a boundary (what the
           ? "tr '\\0' '\\n' < /proc/$PPID/environ"
           : "echo unsupported";
     // the parent deletes the variable from process.env first: what the child reads is the parent's initial environment
-    const parent = `delete process.env.PRAXIS_JIRA_TOKEN; const { execFileSync } = require("node:child_process"); const env = JSON.parse(process.argv[1]); process.stdout.write(JSON.stringify({ own: execFileSync("/bin/sh", ["-c", "env"], { env, encoding: "utf8" }), parent: execFileSync("/bin/sh", ["-c", ${JSON.stringify(reader)}], { env, encoding: "utf8" }) }));`;
+    const parent = `delete process.env.FLAGRIDGE_JIRA_TOKEN; const { execFileSync } = require("node:child_process"); const env = JSON.parse(process.argv[1]); process.stdout.write(JSON.stringify({ own: execFileSync("/bin/sh", ["-c", "env"], { env, encoding: "utf8" }), parent: execFileSync("/bin/sh", ["-c", ${JSON.stringify(reader)}], { env, encoding: "utf8" }) }));`;
     const seen = JSON.parse(execFileSync(process.execPath, ["-e", parent, JSON.stringify(childEnv)], { env: parentEnv, encoding: "utf8" })) as { own: string; parent: string };
     expect(seen.own).not.toContain(token);
     if (process.platform === "darwin" || process.platform === "linux") expect(seen.parent).toContain(token);

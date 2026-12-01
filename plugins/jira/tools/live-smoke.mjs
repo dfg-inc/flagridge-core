@@ -10,11 +10,11 @@
  * (deletion may lack permission); prints key for operator cleanup.
  *
  * Env (see docs/JIRA_LIVE.md):
- *   PRAXIS_JIRA_BASE_URL
- *   PRAXIS_JIRA_TOKEN
- *   PRAXIS_JIRA_PROJECT_KEY
- *   PRAXIS_JIRA_ARCHITECT_ESTIMATE_FIELD (optional)
- *   PRAXIS_JIRA_SMOKE_FEATURE_KEY (optional — existing feature for read-back)
+ *   FLAGRIDGE_JIRA_BASE_URL
+ *   FLAGRIDGE_JIRA_TOKEN
+ *   FLAGRIDGE_JIRA_PROJECT_KEY
+ *   FLAGRIDGE_JIRA_ARCHITECT_ESTIMATE_FIELD (optional)
+ *   FLAGRIDGE_JIRA_SMOKE_FEATURE_KEY (optional — existing feature for read-back)
  *
  * Usage:
  *   node plugins/jira/tools/live-smoke.mjs
@@ -55,7 +55,7 @@ async function main() {
 
   // 2) read (optional existing feature, or search project via myself only)
   const featureKey =
-    flag("--feature") ?? process.env.PRAXIS_JIRA_SMOKE_FEATURE_KEY;
+    flag("--feature") ?? process.env.FLAGRIDGE_JIRA_SMOKE_FEATURE_KEY;
   if (featureKey) {
     const statuses = await client.readFeatureStatuses(featureKey);
     steps.push({ step: "read", ok: true, statuses });
@@ -63,16 +63,16 @@ async function main() {
     steps.push({
       step: "read",
       ok: true,
-      detail: "skipped (set PRAXIS_JIRA_SMOKE_FEATURE_KEY or --feature)",
+      detail: "skipped (set FLAGRIDGE_JIRA_SMOKE_FEATURE_KEY or --feature)",
     });
   }
 
   // 3) preview (no write)
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const preview = client.createStoryPreview({
-    summary: `[praxis-smoke] disposable ${stamp}`,
+    summary: `[flagridge-smoke] disposable ${stamp}`,
     acceptanceCriteria:
-      "Given smoke ran\nWhen issue exists\nThen summary contains praxis-smoke",
+      "Given smoke ran\nWhen issue exists\nThen summary contains flagridge-smoke",
   });
   steps.push({ step: "preview", ok: true, preview });
 
@@ -96,9 +96,9 @@ async function main() {
 
   const result = await client.createStory(
     {
-      summary: `[praxis-smoke] disposable ${stamp}`,
+      summary: `[flagridge-smoke] disposable ${stamp}`,
       acceptanceCriteria:
-        "Given smoke ran\nWhen issue exists\nThen summary contains praxis-smoke",
+        "Given smoke ran\nWhen issue exists\nThen summary contains flagridge-smoke",
     },
     async (p) => {
       console.error("CONFIRMING mutation preview:", p.summary);

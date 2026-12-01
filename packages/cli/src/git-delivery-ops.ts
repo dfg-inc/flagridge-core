@@ -20,7 +20,7 @@ import {
   type RemoteInspectResult,
   type VcsProvider,
   type VcsProviderKind,
-} from "@praxis/vcs";
+} from "@flagridge/vcs";
 
 export type GitOpContext = DeliveryInputs & {
   confirmation?: string;

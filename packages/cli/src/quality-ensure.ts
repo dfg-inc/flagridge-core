@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import net from "node:net";
-import { redactCredentials, repositoryCodeEnv } from "@praxis/contracts";
+import { redactCredentials, repositoryCodeEnv } from "@flagridge/contracts";
 import { createRequire } from "node:module";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,13 +148,13 @@ export class QualityStartupError extends Error {
 }
 
 function qlog(msg: string): void {
-  process.stderr.write(`[praxis-quality] ${msg}\n`);
+  process.stderr.write(`[flagridge-quality] ${msg}\n`);
 }
 
 function safeErrorMessage(raw: unknown): string {
   const text = redactCredentials(raw instanceof Error ? raw.message : String(raw ?? ""));
   return text
-    .replace(/PRAXIS_JIRA_TOKEN=\S+/g, "PRAXIS_JIRA_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_JIRA_TOKEN=\S+/g, "FLAGRIDGE_JIRA_TOKEN=<redacted>")
     .replace(/Authorization:\s*\S+/gi, "Authorization=<redacted>")
     .replace(/Bearer\s+\S+/g, "Bearer <redacted>")
     .slice(0, 240);
@@ -163,7 +163,7 @@ function safeErrorMessage(raw: unknown): string {
 function safeLogTail(logFile: string): string {
   if (!existsSync(logFile)) return "";
   return readFileSync(logFile, "utf8")
-    .replace(/PRAXIS_JIRA_TOKEN=\S+/g, "PRAXIS_JIRA_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_JIRA_TOKEN=\S+/g, "FLAGRIDGE_JIRA_TOKEN=<redacted>")
     .replace(/Authorization:\s*\S+/gi, "Authorization=<redacted>")
     .replace(/Bearer\s+\S+/g, "Bearer <redacted>")
     .slice(-1500);
@@ -195,17 +195,17 @@ export function isElectronHelperExecutable(execPath: string): boolean {
 
 /**
  * The Quality service runs the repository's tests (npm test, the .project test command), so it starts with the allowlisted
- * environment for repository code plus its own PRAXIS_QUALITY_* settings, and is not handed the Runtime's credentials: it
+ * environment for repository code plus its own FLAGRIDGE_QUALITY_* settings, and is not handed the Runtime's credentials: it
  * calls no remote service and needs none. Hygiene, not a boundary (contracts child-env.ts): code running as the user can
  * still read the Runtime's own environment. A worker thread gets the same copy.
  */
 export function qualityServiceEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const own = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string" && /^PRAXIS_(QUALITY_[A-Z0-9_]+|SQL_WASM)$/.test(entry[0])));
+  const own = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string" && /^FLAGRIDGE_(QUALITY_[A-Z0-9_]+|SQL_WASM)$/.test(entry[0])));
   return repositoryCodeEnv({ ...own, ...extra });
 }
 
 export function parentExecPath(): string {
-  const simulated = process.env.PRAXIS_QUALITY_SIMULATED_EXEC_PATH;
+  const simulated = process.env.FLAGRIDGE_QUALITY_SIMULATED_EXEC_PATH;
   if (simulated && simulated.trim()) return simulated;
   return process.execPath;
 }
@@ -295,7 +295,7 @@ function repoKey(repo: string): string {
 }
 
 function qualityDir(repo: string): string {
-  return join(repoKey(repo), ".praxis-quality");
+  return join(repoKey(repo), ".flagridge-quality");
 }
 
 export function qualityStatePath(repo: string): string {
@@ -307,7 +307,7 @@ export function qualityPidPath(repo: string): string {
 }
 
 export function qualityDbPath(repo: string): string {
-  return process.env.PRAXIS_QUALITY_DB ?? join(qualityDir(repo), "quality.sqlite");
+  return process.env.FLAGRIDGE_QUALITY_DB ?? join(qualityDir(repo), "quality.sqlite");
 }
 
 export function qualityLogPath(repo: string): string {
@@ -315,7 +315,7 @@ export function qualityLogPath(repo: string): string {
 }
 
 function startupTimeoutMs(): number {
-  const raw = Number(process.env.PRAXIS_QUALITY_STARTUP_TIMEOUT_MS);
+  const raw = Number(process.env.FLAGRIDGE_QUALITY_STARTUP_TIMEOUT_MS);
   if (Number.isFinite(raw) && raw >= 200) {
     return Math.min(Math.floor(raw), QUALITY_STARTUP_BUDGET_MS);
   }
@@ -323,9 +323,9 @@ function startupTimeoutMs(): number {
 }
 
 function configuredPort(): number {
-  const fromEnv = Number(process.env.PRAXIS_QUALITY_PORT);
+  const fromEnv = Number(process.env.FLAGRIDGE_QUALITY_PORT);
   if (Number.isFinite(fromEnv) && fromEnv > 0) return Math.floor(fromEnv);
-  const url = process.env.PRAXIS_QUALITY_URL;
+  const url = process.env.FLAGRIDGE_QUALITY_URL;
   if (url) {
     try {
       const parsed = new URL(url);
@@ -338,7 +338,7 @@ function configuredPort(): number {
 }
 
 function urlForPort(port: number): string {
-  if (process.env.PRAXIS_QUALITY_URL) return process.env.PRAXIS_QUALITY_URL;
+  if (process.env.FLAGRIDGE_QUALITY_URL) return process.env.FLAGRIDGE_QUALITY_URL;
   return `http://127.0.0.1:${port}/health`;
 }
 
@@ -369,7 +369,7 @@ function appendSupervisorLog(repo: string, line: string): void {
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(
       p,
-      `[praxis-quality-supervisor] ${new Date().toISOString()} ${line}\n`,
+      `[flagridge-quality-supervisor] ${new Date().toISOString()} ${line}\n`,
       { flag: "a" },
     );
   } catch {
@@ -485,18 +485,18 @@ function rootsMatch(a: string | null | undefined, b: string): boolean {
 }
 
 export function resolveQualityExecutable(): string | undefined {
-  const override = process.env.PRAXIS_QUALITY_ENTRY;
+  const override = process.env.FLAGRIDGE_QUALITY_ENTRY;
   if (override) return isAbsolute(override) ? override : resolve(override);
 
   const argvDir = process.argv[1] ? dirname(resolve(process.argv[1])) : undefined;
   if (argvDir) {
-    const sibling = join(argvDir, "praxis-quality.cjs");
+    const sibling = join(argvDir, "flagridge-quality.cjs");
     if (existsSync(sibling)) return sibling;
   }
 
   try {
     const here = dirname(fileURLToPath(import.meta.url));
-    const bundled = join(here, "praxis-quality.cjs");
+    const bundled = join(here, "flagridge-quality.cjs");
     if (existsSync(bundled)) return bundled;
   } catch {
     /* ignore */
@@ -504,7 +504,7 @@ export function resolveQualityExecutable(): string | undefined {
 
   try {
     const req = createRequire(import.meta.url);
-    const pkg = req.resolve("@praxis/quality-service/package.json");
+    const pkg = req.resolve("@flagridge/quality-service/package.json");
     const entry = join(dirname(pkg), "dist", "main.js");
     if (existsSync(entry)) return entry;
   } catch {
@@ -658,7 +658,7 @@ export function resolveQualityChildRuntime(): QualityChildRuntime {
   const parent: NodeRuntimeProbe = { ...parentProbe, execPath: observedParent };
   const extraArgs: string[] = [];
   const extraEnv: Record<string, string> = {};
-  const override = process.env.PRAXIS_QUALITY_NODE?.trim();
+  const override = process.env.FLAGRIDGE_QUALITY_NODE?.trim();
 
   if (override) {
     if (isElectronHelperExecutable(override) || looksLikeElectronBinary(override)) {
@@ -935,7 +935,7 @@ async function ensureQualityOnce(opts: { repo: string }): Promise<QualityEnsureR
   if (!executable) {
     fail(
       QUALITY_CODES.QUALITY_PACKAGE_MISSING,
-      "Quality service executable is not packaged with Praxis Runtime",
+      "Quality service executable is not packaged with Flagridge Runtime",
       "quality.entry.resolve",
       t0,
       { healthUrl: probe.url, logPath },
@@ -1033,10 +1033,10 @@ async function ensureQualityOnce(opts: { repo: string }): Promise<QualityEnsureR
     qlog("quality.spawn skipped; starting Quality worker in the MCP runtime");
     const workerEnv: NodeJS.ProcessEnv = qualityServiceEnv(runtime.extraEnv);
     delete workerEnv.PORT;
-    workerEnv.PRAXIS_QUALITY_PORT = String(port);
-    workerEnv.PRAXIS_QUALITY_DB = db;
-    workerEnv.PRAXIS_QUALITY_ALLOWED_ROOT = repo;
-    workerEnv.PRAXIS_QUALITY_HOST = "127.0.0.1";
+    workerEnv.FLAGRIDGE_QUALITY_PORT = String(port);
+    workerEnv.FLAGRIDGE_QUALITY_DB = db;
+    workerEnv.FLAGRIDGE_QUALITY_ALLOWED_ROOT = repo;
+    workerEnv.FLAGRIDGE_QUALITY_HOST = "127.0.0.1";
     let worker!: Worker;
     try {
       worker = startQualityWorker({ repo, entry: executable, logPath, env: workerEnv });
@@ -1094,10 +1094,10 @@ async function ensureQualityOnce(opts: { repo: string }): Promise<QualityEnsureR
   } else {
     const env: NodeJS.ProcessEnv = qualityServiceEnv(runtime.extraEnv);
     delete env.PORT;
-    env.PRAXIS_QUALITY_PORT = String(port);
-    env.PRAXIS_QUALITY_DB = db;
-    env.PRAXIS_QUALITY_ALLOWED_ROOT = repo;
-    env.PRAXIS_QUALITY_HOST = "127.0.0.1";
+    env.FLAGRIDGE_QUALITY_PORT = String(port);
+    env.FLAGRIDGE_QUALITY_DB = db;
+    env.FLAGRIDGE_QUALITY_ALLOWED_ROOT = repo;
+    env.FLAGRIDGE_QUALITY_HOST = "127.0.0.1";
 
     const logFd = openSync(logPath, "a");
     qlog("quality.spawn");

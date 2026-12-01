@@ -94,7 +94,7 @@ function publicRemotes(remotes: GitRemote[]) {
 }
 
 function configuredProvider(env = process.env): string | undefined {
-  return env.PRAXIS_GIT_PROVIDER;
+  return env.FLAGRIDGE_GIT_PROVIDER;
 }
 
 export function inspectGitStatus(opts: DeliveryInputs): GitStatusReport {
@@ -110,7 +110,7 @@ export function inspectGitStatus(opts: DeliveryInputs): GitStatusReport {
   let providerSelectionRequired = false;
   if (!remotes.length) {
     provider = "unknown";
-    configurationRequirements.push("Connect a Git remote. Praxis will not guess GitHub or GitLab from Jira or other checkouts.");
+    configurationRequirements.push("Connect a Git remote. Flagridge will not guess GitHub or GitLab from Jira or other checkouts.");
   } else if (opts.remoteName) {
     const chosen = remotes.find((r) => r.name === opts.remoteName);
     if (!chosen) configurationRequirements.push(`Unknown remote ${opts.remoteName}`);
@@ -129,13 +129,13 @@ export function inspectGitStatus(opts: DeliveryInputs): GitStatusReport {
     if (provider === "unknown") {
       providerSelectionRequired = true;
       configurationRequirements.push(
-        "GIT_PROVIDER_UNKNOWN: set provider github or gitlab. Praxis does not infer a host from Jira.",
+        "GIT_PROVIDER_UNKNOWN: set provider github or gitlab. Flagridge does not infer a host from Jira.",
       );
     }
   }
   if (!identity.configured) {
     configurationRequirements.push(
-      "GIT_IDENTITY_REQUIRED: set Git user.name and user.email (repo-local or effective global). Praxis will not invent an author or copy Jira email without confirmation.",
+      "GIT_IDENTITY_REQUIRED: set Git user.name and user.email (repo-local or effective global). Flagridge will not invent an author or copy Jira email without confirmation.",
     );
   }
   const remoteConfigured = remotes.length > 0;
@@ -225,14 +225,14 @@ export function previewConnect(opts: DeliveryInputs): ConnectPreview {
   if (!opts.remoteUrl && remotes.length > 1 && !opts.remoteName) {
     throw new VcsError(
       VCS_CODES.GIT_REMOTE_SELECTION_REQUIRED,
-      "Multiple remotes found. Choose remoteName. Praxis will not pick a corporate or personal account for you.",
+      "Multiple remotes found. Choose remoteName. Flagridge will not pick a corporate or personal account for you.",
     );
   }
   const url = opts.remoteUrl || existing?.fetchUrl;
   if (!url) {
     throw new VcsError(
       VCS_CODES.GIT_REMOTE_REQUIRED,
-      "No remote configured. Provide remoteUrl for the target GitHub or GitLab repository. Praxis will not guess github.com, gitlab.com, or any other host.",
+      "No remote configured. Provide remoteUrl for the target GitHub or GitLab repository. Flagridge will not guess github.com, gitlab.com, or any other host.",
     );
   }
   const parsed = parseRemoteUrl(url);
@@ -281,7 +281,7 @@ export function applyConnect(opts: DeliveryInputs & { previewFingerprint: string
   const alreadyExact = Boolean(existing && exactRemoteUrlsEqual(existing.fetchUrl, url));
   if ((!existing || !alreadyExact) && !hasMutationLease()) {
     return authorizeLocal(localMutation(repo, {
-      action: "praxis_developer_git_connect_apply",
+      action: "flagridge_developer_git_connect_apply",
       operation: "repository_edit",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -377,13 +377,13 @@ export function applyIdentity(opts: DeliveryInputs & { previewFingerprint: strin
   if (!opts.gitUserName || !opts.gitUserEmail) {
     throw new VcsError(
       VCS_CODES.GIT_IDENTITY_REQUIRED,
-      "gitUserName and gitUserEmail are required. Praxis will not copy Jira email automatically.",
+      "gitUserName and gitUserEmail are required. Flagridge will not copy Jira email automatically.",
     );
   }
   const repo = requireGitRepo(opts.repo);
   if (!hasMutationLease()) {
     return authorizeLocal(localMutation(repo, {
-      action: "praxis_developer_git_identity_apply",
+      action: "flagridge_developer_git_identity_apply",
       operation: "repository_edit",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -505,7 +505,7 @@ export async function previewDelivery(opts: DeliveryInputs): Promise<DeliveryPre
     blockers.push({
       code: VCS_CODES.GIT_QUALITY_SNAPSHOT_MISMATCH,
       message:
-        "Selected files do not match the Quality Review snapshot. Run a new Quality Review; do not treat this as QA-approved. Praxis will not start Quality Review or Quality Apply.",
+        "Selected files do not match the Quality Review snapshot. Run a new Quality Review; do not treat this as QA-approved. Flagridge will not start Quality Review or Quality Apply.",
     });
   }
   if (status.providerSelectionRequired) {
@@ -669,7 +669,7 @@ export async function applyCommit(
   }
   if (!hasMutationLease()) {
     return authorizeLocal(localMutation(repo, {
-      action: "praxis_developer_git_commit",
+      action: "flagridge_developer_git_commit",
       operation: "git_commit",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -929,7 +929,7 @@ export async function applyPublish(
   }
   if (!hasMutationLease()) {
     return authorizeLocal(localMutation(repo, {
-      action: "praxis_developer_git_publish",
+      action: "flagridge_developer_git_publish",
       operation: "git_push",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -972,7 +972,7 @@ export async function applyPublish(
     }
     throw new VcsError(
       VCS_CODES.GIT_REMOTE_HISTORY_CONFLICT,
-      "Remote already has history. Baseline publication is skipped. Praxis will not force-push or overwrite it.",
+      "Remote already has history. Baseline publication is skipped. Flagridge will not force-push or overwrite it.",
     );
   }
   if (pub.mode === "branch") {
@@ -1065,7 +1065,7 @@ export async function applyPublish(
         ],
     recoveryInstructions: verified
       ? undefined
-      : "Re-run git publish preview. Praxis will not force-push. Confirm the remote ref SHA before retry.",
+      : "Re-run git publish preview. Flagridge will not force-push. Confirm the remote ref SHA before retry.",
   };
 }
 
@@ -1137,7 +1137,7 @@ export function mergeRequestBody(opts: {
   testSummary?: string;
 }): string {
   return [
-    `## Praxis Git Delivery`,
+    `## Flagridge Git Delivery`,
     "",
     `- Jira: ${opts.jiraKey ?? "(none)"}`,
     `- Work Package: ${opts.workPackageId}`,
@@ -1148,7 +1148,7 @@ export function mergeRequestBody(opts: {
     `- Scope: ${(opts.selectedFiles ?? []).join(", ") || "(allowlist)"}`,
     `- Tests: ${opts.testSummary ?? "see Quality Review evidence; CI status is unknown until GitHub Actions / GitLab pipelines complete."}`,
     "",
-    "CI is **not** claimed PASS. Merge is **not** performed by Praxis.",
+    "CI is **not** claimed PASS. Merge is **not** performed by Flagridge.",
   ].join("\n");
 }
 
@@ -1209,12 +1209,12 @@ export async function applyMergeRequest(
   if (remoteHead !== journal.commitSha) {
     throw new VcsError(
       VCS_CODES.GIT_COMMIT_DIVERGED,
-      "Remote feature SHA does not match the approved local commit. Praxis will not create a PR from a different SHA.",
+      "Remote feature SHA does not match the approved local commit. Flagridge will not create a PR from a different SHA.",
     );
   }
   if (!hasMutationLease()) {
     return authorizeLocal(localMutation(repo, {
-      action: "praxis_developer_git_merge_request",
+      action: "flagridge_developer_git_merge_request",
       operation: "merge_request",
       workItemId: opts.workPackageId,
       previewFingerprint: opts.previewFingerprint,
@@ -1253,7 +1253,7 @@ export async function applyMergeRequest(
     });
   }
   if (mr.merged) {
-    throw new VcsError(VCS_CODES.GIT_PUSH_BLOCKED, "Existing pull/merge request is already merged. Praxis does not merge.");
+    throw new VcsError(VCS_CODES.GIT_PUSH_BLOCKED, "Existing pull/merge request is already merged. Flagridge does not merge.");
   }
   const ciConfigured = hasGithubWorkflows(repo, journal.commitSha);
   const ci = ciConfigured

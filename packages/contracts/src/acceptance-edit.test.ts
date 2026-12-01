@@ -7,7 +7,7 @@ const T1 = new Date("2026-10-26T10:00:00.000Z");
 const T2 = new Date("2026-10-26T11:00:00.000Z");
 const T3 = new Date("2026-10-26T12:00:00.000Z");
 beforeAll(() => {
-  process.env.PRAXIS_TEST_APPROVALS = "1";
+  process.env.FLAGRIDGE_TEST_APPROVALS = "1";
 });
 /** Applies a command as the Runtime would: a rewording carries the approval the user gave in the dialog (omit it with `approve: false`). */
 /** The user decided this in the client's dialog (the test harness stands in for the dialog). */

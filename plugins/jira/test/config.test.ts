@@ -5,27 +5,27 @@ describe("loadJiraConfig", () => {
   it("fails closed when token is missing", () => {
     expect(() =>
       loadJiraConfig({
-        PRAXIS_JIRA_BASE_URL: "https://jira.example.com",
-        PRAXIS_JIRA_PROJECT_KEY: "PRAX",
+        FLAGRIDGE_JIRA_BASE_URL: "https://jira.example.com",
+        FLAGRIDGE_JIRA_PROJECT_KEY: "PRAX",
       }),
-    ).toThrow(/PRAXIS_JIRA_TOKEN/);
+    ).toThrow(/FLAGRIDGE_JIRA_TOKEN/);
   });
 
   it("rejects malformed URLs", () => {
     expect(() =>
       loadJiraConfig({
-        PRAXIS_JIRA_BASE_URL: "not-a-url",
-        PRAXIS_JIRA_TOKEN: "tok",
-        PRAXIS_JIRA_PROJECT_KEY: "PRAX",
+        FLAGRIDGE_JIRA_BASE_URL: "not-a-url",
+        FLAGRIDGE_JIRA_TOKEN: "tok",
+        FLAGRIDGE_JIRA_PROJECT_KEY: "PRAX",
       }),
     ).toThrow(/malformed/);
   });
 
   it("loads a valid config", () => {
     const cfg = loadJiraConfig({
-      PRAXIS_JIRA_BASE_URL: "https://jira.example.com/",
-      PRAXIS_JIRA_TOKEN: "tok",
-      PRAXIS_JIRA_PROJECT_KEY: "PRAX",
+      FLAGRIDGE_JIRA_BASE_URL: "https://jira.example.com/",
+      FLAGRIDGE_JIRA_TOKEN: "tok",
+      FLAGRIDGE_JIRA_PROJECT_KEY: "PRAX",
     });
     expect(cfg.baseUrl).toBe("https://jira.example.com");
   });

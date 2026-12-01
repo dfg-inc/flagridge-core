@@ -4,7 +4,7 @@ import { applyAsUser } from "./human-act-testing.js";
 
 const NOW = new Date("2026-10-26T10:00:00.000Z");
 beforeAll(() => {
-  process.env.PRAXIS_TEST_APPROVALS = "1";
+  process.env.FLAGRIDGE_TEST_APPROVALS = "1";
 });
 
 function base(): WorkflowState {
@@ -62,7 +62,7 @@ describe("who may record that the user accepted something", () => {
   it("an approval object that was not issued by the approval module is refused", () => {
     const s = base();
     const batch = [{ action: "accept-requirements" }];
-    const fake = { contract: "praxis.approval.user", version: 1, action: "review-decisions", decision: "approved", subjectDigest: "x", decidedAt: NOW.toISOString() } as never;
+    const fake = { contract: "flagridge.approval.user", version: 1, action: "review-decisions", decision: "approved", subjectDigest: "x", decidedAt: NOW.toISOString() } as never;
     expect(() => applyWorkflowCommand(s, batch[0], { now: NOW, channel: { via: "approved", approval: fake, batch } })).toThrow(/needs the user's approval/);
   });
 });

@@ -1,4 +1,4 @@
-# praxis-core — GitLab CI (Node 22, no DinD)
+# flagridge-core — GitLab CI (Node 22, no DinD)
 stages:
   - verify
   - package
@@ -35,7 +35,7 @@ test:
   stage: verify
   variables:
     # The shared pod is loaded by other jobs: a longer per-test timeout, the assertions are unchanged.
-    PRAXIS_TEST_TIMEOUT_MS: "30000"
+    FLAGRIDGE_TEST_TIMEOUT_MS: "30000"
   script:
     - npm run build
     - npm run test
@@ -43,10 +43,10 @@ test:
 contracts:
   stage: verify
   variables:
-    PRAXIS_TEST_TIMEOUT_MS: "30000"
+    FLAGRIDGE_TEST_TIMEOUT_MS: "30000"
   script:
     - npm run build
-    - npm run test -w @praxis/contracts --if-present
+    - npm run test -w @flagridge/contracts --if-present
     - npm run accept:git-delivery-lib
 
 pack_vendor:
@@ -75,7 +75,7 @@ pack_vendor:
       - dist/vendor/
       - dist/vendor-checksums.json
     expire_in: 30 days
-    name: "praxis-core-vendor-$CI_COMMIT_SHORT_SHA"
+    name: "flagridge-core-vendor-$CI_COMMIT_SHORT_SHA"
 
 # Manual gate: publish versioned packages to GitLab Package Registry.
 # Tracked vendor/*.tgz in consumers remains the default until they migrate.
@@ -90,7 +90,7 @@ publish_registry:
       VERSION=$(node -p "require('./package.json').version")
       REGISTRY="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/"
       {
-        echo "@praxis:registry=${REGISTRY}"
+        echo "@flagridge:registry=${REGISTRY}"
         echo "//${CI_SERVER_HOST}/api/v4/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=${CI_JOB_TOKEN}"
       } > .npmrc.ci
       echo "Publishing vendor tgz for ${VERSION} (manual)"

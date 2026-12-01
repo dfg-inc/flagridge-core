@@ -1,5 +1,5 @@
-import { loadApplicableSlice } from "@praxis/knowledge";
-import { loadProjectConfig, type ProjectConfig } from "@praxis/project-config";
+import { loadApplicableSlice } from "@flagridge/knowledge";
+import { loadProjectConfig, type ProjectConfig } from "@flagridge/project-config";
 import { isAbsolute, resolve } from "node:path";
 import { existsSync } from "node:fs";
 
@@ -225,7 +225,7 @@ export function checkPluginVersion(opts: {
   const source = opts.installSource ?? "marketplace";
   const updateCommand =
     source === "marketplace"
-      ? `claude plugin update praxis — see https://marketplace.praxis.local/plugins`
+      ? `claude plugin update flagridge — see https://marketplace.flagridge.local/plugins`
       : source === "git"
         ? `git pull && npm install && claude plugin reload`
         : `npm install && claude plugin reload`;

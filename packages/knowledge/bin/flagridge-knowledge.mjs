@@ -13,13 +13,13 @@ import {
 
 function usage() {
   console.error(`usage:
-  praxis-knowledge slice --root <path> --role <role> --stage <stage> [--product <id>] [--service <id>]
-  praxis-knowledge precedent --path <file.md>
-  praxis-knowledge finding propose --store <path> --kind <kind> --id <ruleId> --title <t> --body <b> --ref <r> [--ref <r>...]
-  praxis-knowledge finding successful-override --store <path> --original-rule <id> --override-level <product|service> --override-source <id> [--ref <r>...]
-  praxis-knowledge finding reject --store <path> --id <ruleId> --reason <text>
-  praxis-knowledge finding accept --store <path> --id <ruleId>
-  praxis-knowledge finding list --store <path>`);
+  flagridge-knowledge slice --root <path> --role <role> --stage <stage> [--product <id>] [--service <id>]
+  flagridge-knowledge precedent --path <file.md>
+  flagridge-knowledge finding propose --store <path> --kind <kind> --id <ruleId> --title <t> --body <b> --ref <r> [--ref <r>...]
+  flagridge-knowledge finding successful-override --store <path> --original-rule <id> --override-level <product|service> --override-source <id> [--ref <r>...]
+  flagridge-knowledge finding reject --store <path> --id <ruleId> --reason <text>
+  flagridge-knowledge finding accept --store <path> --id <ruleId>
+  flagridge-knowledge finding list --store <path>`);
   process.exit(2);
 }
 

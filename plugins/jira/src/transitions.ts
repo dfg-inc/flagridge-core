@@ -1,4 +1,4 @@
-import { requireMutationLease } from "@praxis/contracts";
+import { requireMutationLease } from "@flagridge/contracts";
 
 export type SemanticTransition =
   | "START_DEVELOPMENT"

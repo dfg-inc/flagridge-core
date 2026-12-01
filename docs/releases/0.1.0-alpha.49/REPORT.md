@@ -1,4 +1,4 @@
-# Praxis UX & workflow overhaul: final report
+# Flagridge UX & workflow overhaul: final report
 
 Local branches `feature/ux-overhaul` in core, runtime, ba, architect, developer, quality, marketplace. Nothing was published, tagged, merged, deployed or written to an external system. Version strings are still 0.1.0-alpha.48.
 
@@ -8,7 +8,7 @@ Status uses the independent Quality verdicts (QUALITY-REPORT-1, QUALITY-REPORT-2
 
 | # | Remark | Implemented | Tests | Status |
 |---|---|---|---|---|
-| 1 | Skills/instructions from analysed repos hijack the agent | Instruction precedence and skill plan as code (`context-trust.ts`); instruction files listed, never returned or followed; scanner; `praxis_context_diagnose`; repo `.env` cannot set review/approval keys | `context-trust.test.ts`, S19, planning-tools tests | PARTIAL: scanner is an English heuristic; file names pass through; the host decides which skills load |
+| 1 | Skills/instructions from analysed repos hijack the agent | Instruction precedence and skill plan as code (`context-trust.ts`); instruction files listed, never returned or followed; scanner; `flagridge_context_diagnose`; repo `.env` cannot set review/approval keys | `context-trust.test.ts`, S19, planning-tools tests | PARTIAL: scanner is an English heuristic; file names pass through; the host decides which skills load |
 | 2 | Why JSON | JSON is internal; humans get HTML; explained in `docs/workflow-stages.md` | docs | PASS |
 | 3 | Where context and session log live; continuing after the window ends | Session log, briefing, `next`, `resume`, `resume-work` skill; says the chat is not restored | `briefing.test.ts`, S12 | PASS |
 | 4 | User stories unusable, too much text | Short Story Plan first (what is built, what the user gets, data, prototype parts, REQ/AC); stories only after the agreed plan in guided items | `planning.test.ts`, S05 | PARTIAL: gates apply only to guided items (skills open guided; default stays classic for alpha.48) |
@@ -20,11 +20,11 @@ Status uses the independent Quality verdicts (QUALITY-REPORT-1, QUALITY-REPORT-2
 | 11 | REQ in HTML, not JSON | Requirements review page | S03 | PASS |
 | 12 | Each AC its own checkbox | Per-criterion accept/reject/comment/edit/remove/add | jsdom, S03 | PASS |
 | 13 | Prototype session refinement | `update-prototype`, feedback, revisions, persisted | S04 | PASS |
-| 14 | Prototype reads app code for styles | `praxis_frontend_discover` (CSS custom properties, Tailwind/MUI theme objects), sources listed | planning-tools tests, S04 | PARTIAL: other styling systems are missed |
+| 14 | Prototype reads app code for styles | `flagridge_frontend_discover` (CSS custom properties, Tailwind/MUI theme objects), sources listed | planning-tools tests, S04 | PARTIAL: other styling systems are missed |
 | 15 | Plan: which story covers which prototype part and REQ | Story Plan with `screenRefs`, `requirementIds`, `acIds` | S05 | PASS |
 | 16 | Story generation | `add-story`, inherits plan line | S05 | PASS |
 | 17 | HTML review of stories, checkbox per item | Stories review page | jsdom, S05 | PASS |
-| 18 | What does Praxis add over Claude Code + skills | Section in docs: durable state, gates, user-only decisions, traceability, independent verification, multi-repo | docs | PASS |
+| 18 | What does Flagridge add over Claude Code + skills | Section in docs: durable state, gates, user-only decisions, traceability, independent verification, multi-repo | docs | PASS |
 | 19 | Change requests | `change-request` skill, `record-impact`, work item kinds, prototype gate needs impact | S02 | PASS |
 | 20 | Local vs Jira/Epic | `docs/jira-vs-local.md` (states that nothing syncs local work to Jira automatically) | docs | PASS |
 | 21 | Multi-repository stories | Repository registry, inspect, assign, contracts, order, per-repo brief/progress, gates | S08, `briefing.test.ts` | PARTIAL: an agent can still mark a contract `agreed`; "entered" needs an existing file, not proof of work |
@@ -41,17 +41,17 @@ Cross-cutting property "an agent cannot record the user's acceptance": round 1 F
 
 | Repo | Base -> HEAD | What |
 |---|---|---|
-| praxis-core | 0f71e38 -> 15a5c5a | contracts 1.1.0: planning schemas and reducers, gates, coverage, review renderers and submission, context trust, briefing, command catalog, migration; docs; `PRAXIS_REVIEW_` dotenv prefix |
-| praxis-runtime | d55ed5b -> latest | review service (loopback), frontend discovery, repository inspect/brief, context diagnose, command catalog tool, migration on read with backup, session/status briefings, acceptance script `accept:ux-overhaul`, vendored Core |
-| praxis-ba | dc03b66 | six new skills, updated local-workflow/present-plan/session-start |
-| praxis-architect / developer / quality | | multi-repository and context sections in local-workflow |
-| praxis-marketplace | 3c0ab03 (github/master) | restaged plugins; branch cut from the merged master |
+| flagridge-core | 0f71e38 -> 15a5c5a | contracts 1.1.0: planning schemas and reducers, gates, coverage, review renderers and submission, context trust, briefing, command catalog, migration; docs; `FLAGRIDGE_REVIEW_` dotenv prefix |
+| flagridge-runtime | d55ed5b -> latest | review service (loopback), frontend discovery, repository inspect/brief, context diagnose, command catalog tool, migration on read with backup, session/status briefings, acceptance script `accept:ux-overhaul`, vendored Core |
+| flagridge-ba | dc03b66 | six new skills, updated local-workflow/present-plan/session-start |
+| flagridge-architect / developer / quality | | multi-repository and context sections in local-workflow |
+| flagridge-marketplace | 3c0ab03 (github/master) | restaged plugins; branch cut from the merged master |
 
 ## 4. Results
 
 - Core `npm run verify`: pass (contracts 179 tests).
 - Runtime `npm run verify`: pass, including 157 unit tests, seven earlier acceptance scripts and `accept:ux-overhaul` (18 scenarios, 317 checks, 2 Jira GETs, 0 writes).
-- BA, Architect, Developer, Quality `npm run verify`: pass (Architect and Developer need `PRAXIS_{BA,ARCHITECT,DEVELOPER}_ROOT` set to the repo roots: pre-existing requirement).
+- BA, Architect, Developer, Quality `npm run verify`: pass (Architect and Developer need `FLAGRIDGE_{BA,ARCHITECT,DEVELOPER}_ROOT` set to the repo roots: pre-existing requirement).
 - Marketplace `verify` and clean-clone install acceptance (Claude Code CLI 2.1.304): pass, 59 tools. In-place upgrade not run (versions equal).
 - Independent Quality: round 1 found 27 defects (1 blocker); round 2 found 16 fixed, 9 partial, 1 not fixed, plus 7 new (1 blocker, N1, since fixed). A third round was not run.
 
@@ -76,14 +76,14 @@ Ready for a release-candidate branch **after** a short third Quality round on N1
 # Iteration 2 (owner's follow-up): completion, real browser, multi-repository, Dustin's items
 
 ## Added
-- **Real-browser acceptance** (`praxis-runtime/tools/scripts/ux-browser-acceptance.mjs`, Chrome via Playwright, AUTOMATED, not manual): B01-B05 (64 checks). It found two real defects that jsdom did not: the prototype search box lost focus after one character, and the page promised that editing a story resets all its marks (it resets only changed items). Both fixed.
+- **Real-browser acceptance** (`flagridge-runtime/tools/scripts/ux-browser-acceptance.mjs`, Chrome via Playwright, AUTOMATED, not manual): B01-B05 (64 checks). It found two real defects that jsdom did not: the prototype search box lost focus after one character, and the page promised that editing a story resets all its marks (it resets only changed items). Both fixed.
 - **Multi-repository E2E** (`ux-multirepo-e2e.mjs`): one work item, three git repositories (backend, web, mobile), real code, tests and commits per repository, an executed cross-repository contract check that catches a real mobile defect, return to Development, fix only in the mobile repository, independent re-verification, story confirmation through the dialog, task switching, return to BA after a requirement change, new-session restore (130 checks).
 - **Tool compatibility** (`tool-compat-acceptance.mjs`): 52 alpha.48 tools unchanged (schemas backward compatible), 7 added = 59 (the request said 58), role-scoped servers, minimal-call envelopes.
 - **Dustin's items:** full BA Desktop Chat ZIP now carries the CLI under `tools/` (top-level `bin/` is refused by the upload rules) and its skills point there (`full-zip-acceptance.mjs`); the seven canon skills verified in the installed Marketplace plugin and the full ZIP; light ZIP carries the new review skills; plugin READMEs now carry the Marketplace install line and no stale "Jira required" text; `claude plugin validate` passes on every packed plugin directory (acceptance script in each role repo; only the missing listing-icon warning remains); BA README rewritten with a skill table generated from the files and built archives (`skill-list.mjs --check`); website BA page and CLI page updated on local branch `docs/ux-overhaul` (hidden token prompt replaced by `stty -echo` + `read`, which works in zsh and bash; installing needs no Jira token), not deployed; license audit in `LICENSE-AUDIT.md` (no license chosen).
-- **Quality round 3** (QUALITY-REPORT-3): N8 (a repository `.env` could still set BROWSER/NODE_OPTIONS/LD_PRELOAD/GIT_*) fixed by allowing only `PRAXIS_` keys, with a behavioural test; N9/N10 stale BA text fixed; test weaknesses T1/T2 fixed; matrix rows 3, 14, 19 backed by added checks.
+- **Quality round 3** (QUALITY-REPORT-3): N8 (a repository `.env` could still set BROWSER/NODE_OPTIONS/LD_PRELOAD/GIT_*) fixed by allowing only `FLAGRIDGE_` keys, with a behavioural test; N9/N10 stale BA text fixed; test weaknesses T1/T2 fixed; matrix rows 3, 14, 19 backed by added checks.
 
 ## Final verification (local)
-Core, Runtime, BA, Architect, Developer, Quality: `npm run verify` pass in the working trees AND in fresh clones with `npm ci` (clean checkout, no sibling-directory dependencies except the documented `PRAXIS_*_ROOT` variables for Architect and Developer). Marketplace `verify`, `claude plugin validate` on all six plugins, clean-clone install acceptance (10 checks): pass. Website `pnpm check`: pass. alpha.48 migration (S16, rt tests), approvals (reject, confirm, stale preview, no dialog: `approval-ux`, `user-approval-flow`, S14, M): pass.
+Core, Runtime, BA, Architect, Developer, Quality: `npm run verify` pass in the working trees AND in fresh clones with `npm ci` (clean checkout, no sibling-directory dependencies except the documented `FLAGRIDGE_*_ROOT` variables for Architect and Developer). Marketplace `verify`, `claude plugin validate` on all six plugins, clean-clone install acceptance (10 checks): pass. Website `pnpm check`: pass. alpha.48 migration (S16, rt tests), approvals (reject, confirm, stale preview, no dialog: `approval-ux`, `user-approval-flow`, S14, M): pass.
 
 ## Not re-verified independently
 The fixes made after Quality round 3 (N8, N9, N10, T1/T2 and the matrix additions) were verified by the implementer's tests only; a round 4 was not run.

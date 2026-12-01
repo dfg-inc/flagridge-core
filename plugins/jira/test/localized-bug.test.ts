@@ -54,7 +54,7 @@ describe("localized bug type", () => {
     expect(meta.bugTypeId).not.toBe("Баг");
 
     const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-bug-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-bug-"));
     writeFileSync(
       join(repo, ".project"),
       "stack: [node]\nquality:\n  build: \"node -e process.exit(0)\"\n  test: \"node -e process.exit(0)\"\n",

@@ -63,7 +63,7 @@ async function seedReadyWp(opts?: {
   const fetchImpl = createMockFetch(state, { flavor: "cloud", projectKey: "PRX" });
   const provider = createFixtureJiraProvider({ config: cfg(opts?.transitions), fetchImpl });
   const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-  const repo = mkdtempSync(join(tmpdir(), "praxis-claim-"));
+  const repo = mkdtempSync(join(tmpdir(), "flagridge-claim-"));
   await baAnalyzeEpic({
     provider,
     epicKey: epic.key,
@@ -270,8 +270,8 @@ describe("claimWorkPackage transitions", () => {
         accountId: "acct-a",
       }),
     ).rejects.toMatchObject({ code: "JIRA_TRANSITION_NOT_AVAILABLE" });
-    expect(await provider.getIssueProperty(wpKey, "praxis.claim")).toBeUndefined();
-    expect(existsSync(join(repo, ".praxis-jira", "claims", `${wpKey}.json`))).toBe(false);
+    expect(await provider.getIssueProperty(wpKey, "flagridge.claim")).toBeUndefined();
+    expect(existsSync(join(repo, ".flagridge-jira", "claims", `${wpKey}.json`))).toBe(false);
     expect(state.transitionPosts).toEqual([]);
   });
 
@@ -299,12 +299,12 @@ describe("claimWorkPackage transitions", () => {
         accountId: "acct-a",
       }),
     ).rejects.toThrow();
-    expect(await provider.getIssueProperty(wpKey, "praxis.claim")).toBeUndefined();
-    const manifest = state.issues.get(wpKey)?.properties["praxis.workPackageManifest"] as
+    expect(await provider.getIssueProperty(wpKey, "flagridge.claim")).toBeUndefined();
+    const manifest = state.issues.get(wpKey)?.properties["flagridge.workPackageManifest"] as
       | { claim?: unknown }
       | undefined;
     expect(manifest?.claim ?? null).toBeNull();
-    expect(existsSync(join(repo, ".praxis-jira", "claims", `${wpKey}.json`))).toBe(false);
+    expect(existsSync(join(repo, ".flagridge-jira", "claims", `${wpKey}.json`))).toBe(false);
     expect(
       loadJournal(repo).some(
         (e) => /claim/i.test(e.operationId) || /claim/i.test(e.kind),

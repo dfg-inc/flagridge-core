@@ -3,7 +3,7 @@ import type { WorkflowState } from "./workflow.js";
 import { trustedView } from "./acceptance-integrity.js";
 
 /**
- * What a new chat needs to continue a work item. Built only from Praxis records, so it never claims to restore the earlier
+ * What a new chat needs to continue a work item. Built only from Flagridge records, so it never claims to restore the earlier
  * conversation: the decisions, open questions and next action are what survive.
  */
 export type ResumeBriefing = {
@@ -62,8 +62,8 @@ export function buildResumeBriefing(rawState: WorkflowState): ResumeBriefing {
     blockers: state.blockers,
     repositories: state.repositories.map((r) => ({ id: r.id, name: r.name, role: r.role, inspected: Boolean(r.inspection), localPath: r.localPath })),
     lastSessions: state.sessionLog.slice(-5),
-    restoredFrom: "Praxis workflow state (requirements, stories, decisions, review marks, prototype, plan, repositories, session notes).",
-    notRestored: "The earlier chat messages. Only what was recorded in Praxis is available; anything that was only said in chat has to be repeated.",
+    restoredFrom: "Flagridge workflow state (requirements, stories, decisions, review marks, prototype, plan, repositories, session notes).",
+    notRestored: "The earlier chat messages. Only what was recorded in Flagridge is available; anything that was only said in chat has to be repeated.",
   };
 }
 

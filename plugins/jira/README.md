@@ -1,14 +1,14 @@
-# praxis-jira
+# flagridge-jira
 
-Jira Server integration for Praxis (WBS 3.x). Licensed under Apache-2.0 (see the repository LICENSE); it ships inside the Praxis Runtime and is not a standalone role plugin.
+Jira Server integration for Flagridge (WBS 3.x). Licensed under Apache-2.0 (see the repository LICENSE); it ships inside the Flagridge Runtime and is not a standalone role plugin.
 
 ## Config
 
 | Env | Required | Description |
 |-----|----------|-------------|
-| `PRAXIS_JIRA_BASE_URL` | yes | Jira Server base URL (no trailing slash) |
-| `PRAXIS_JIRA_TOKEN` | yes | Personal access / bearer token |
-| `PRAXIS_JIRA_PROJECT_KEY` | yes | Default project key |
+| `FLAGRIDGE_JIRA_BASE_URL` | yes | Jira Server base URL (no trailing slash) |
+| `FLAGRIDGE_JIRA_TOKEN` | yes | Personal access / bearer token |
+| `FLAGRIDGE_JIRA_PROJECT_KEY` | yes | Default project key |
 
 Optional `.project` jira fields may override later.
 
@@ -17,8 +17,8 @@ Optional `.project` jira fields may override later.
 See **`docs/JIRA_LIVE.md`**. Default command is dry-run (connect → read → preview). Mutations require `--allow-mutate --confirm-mutate YES`.
 
 ```bash
-npm run build -w @praxis/jira
-npm run live-smoke -w @praxis/jira
+npm run build -w @flagridge/jira
+npm run live-smoke -w @flagridge/jira
 ```
 
 ## Human gate

@@ -44,7 +44,7 @@ export function mcpSdkReport() {
 export function hostedCleanEnv(home) {
   return {
     PATH: `${dirname(process.execPath)}:/usr/bin:/bin`,
-    PRAXIS_SKIP_DOTENV: "1",
+    FLAGRIDGE_SKIP_DOTENV: "1",
     HOME: home,
     TMPDIR: home,
     LANG: "C",
@@ -79,7 +79,7 @@ export async function connectOfficialMcp({
   env,
   versionNegotiation,
   timeoutMs = MCP_STARTUP_BUDGET_MS,
-  clientName = "praxis-acceptance",
+  clientName = "flagridge-acceptance",
   clientVersion = "0.0.0",
 }) {
   const transport = new StdioClientTransport({
@@ -145,7 +145,7 @@ export async function listAndDoctor(session, repo) {
   const listed = await session.client.listTools();
   const tools = listed.tools ?? [];
   const doctor = await session.client.callTool({
-    name: "praxis_doctor",
+    name: "flagridge_doctor",
     arguments: { repo },
   });
   return {

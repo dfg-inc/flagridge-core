@@ -1,5 +1,5 @@
 {
-  "name": "@praxis/e2e",
+  "name": "@flagridge/e2e",
   "version": "0.1.0-alpha.49.3",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "pipeline": "node src/run-pipeline.mjs"
   },
   "dependencies": {
-    "@praxis/contracts": "*"
+    "@flagridge/contracts": "*"
   },
   "devDependencies": {
     "typescript": "~5.8.3",

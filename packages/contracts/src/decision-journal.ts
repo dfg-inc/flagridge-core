@@ -5,13 +5,13 @@ import { adoptLegacyDecisionLog, assertSecurityStateOutside, decisionLogPath, re
 /**
  * Reading the decision journal back, and correcting it without rewriting it.
  *
- * The journal is a log for the user's later review, not evidence. Nothing in Praxis reads it to decide whether an action may
+ * The journal is a log for the user's later review, not evidence. Nothing in Flagridge reads it to decide whether an action may
  * run, a gate opens or a record counts as accepted: an approval is only ever the in-memory object obtainUserApproval issued
  * for the call being served (verifyUserApproval). Anyone with the user's account can append to the journal (T-same-user, and
  * T-sandboxed-agent wherever the account home is writable from its sandbox), so a line in it, "approved" included, proves
  * nothing. Readers here only display it and look for claims about the user that the evidence takes back.
  *
- * The journal is append-only. An entry that claimed more than Praxis knew (an "approval rejected by the user" that was
+ * The journal is append-only. An entry that claimed more than Flagridge knew (an "approval rejected by the user" that was
  * really the agent's confirmation=NO, or a client that answered `decline` by itself in a few milliseconds) is never edited
  * or deleted: an amendment is appended that names the entry (line number and the SHA-256 of its exact text), says what it
  * claimed, what the evidence shows instead, by which rule and on what evidence. Readers apply amendments on top; the
@@ -19,7 +19,7 @@ import { adoptLegacyDecisionLog, assertSecurityStateOutside, decisionLogPath, re
  *
  * Only two rules exist, and both only take a claim about the user away; nothing here can turn anything into an approval
  * (validAmendment checks the corrected outcome against the rule, so a hand-written amendment line claiming "approved" is
- * ignored, and praxis_approval_journal amend can only append these two corrections):
+ * ignored, and flagridge_approval_journal amend can only append these two corrections):
  *   agent-reported-decline         decision "rejected", channel "none", reason "reported by the agent" (confirmation=NO
  *                                  before journal v2): the agent withdrew the request; no decision of the user is known
  *   client-answered-without-dialog decision "rejected"/"dismissed" from the client dialog, answered faster than a person
@@ -140,8 +140,8 @@ export function effectiveDecisions(lines: JournalLine[]): Array<{ line: number; 
 export type ObservedRoundTrip = { askedAt: string; answeredAt: string; tool: string; client?: string; finishedCode?: string };
 
 /** Tools through which a workflow act (confirm-story, review-decisions ...) is applied; other actions are tool names. */
-const ACT_TOOLS = new Set(["praxis_workflow_apply", "praxis_review_apply", "praxis_quality_apply"]);
-const tripMatches = (trip: ObservedRoundTrip, action: string): boolean => (action.startsWith("praxis_") ? trip.tool === action : ACT_TOOLS.has(trip.tool));
+const ACT_TOOLS = new Set(["flagridge_workflow_apply", "flagridge_review_apply", "flagridge_quality_apply"]);
+const tripMatches = (trip: ObservedRoundTrip, action: string): boolean => (action.startsWith("flagridge_") ? trip.tool === action : ACT_TOOLS.has(trip.tool));
 
 export type JournalFinding = {
   line: number;

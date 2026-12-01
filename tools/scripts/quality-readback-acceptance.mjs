@@ -13,7 +13,7 @@ import {
   createMockFetch,
   createMockJiraState,
   LOCALIZED_RU_TRANSITIONS,
-} from "@praxis/jira";
+} from "@flagridge/jira";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WP = "WP-20260914-002";
@@ -24,19 +24,19 @@ function fail(msg) {
 }
 
 const built = spawnSync(
-  "npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira -w @praxis/quality-service -w @praxis/cli",
+  "npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira -w @flagridge/quality-service -w @flagridge/cli",
   { cwd: root, shell: true, encoding: "utf8" },
 );
 if ((built.status ?? 1) !== 0) fail(`build failed\n${built.stderr || built.stdout}`);
 
-const { qualityApplyStatusOp, qualityReviewShowOp, developerStatusOp } = await import("@praxis/cli/operations");
+const { qualityApplyStatusOp, qualityReviewShowOp, developerStatusOp } = await import("@flagridge/cli/operations");
 const {
   writeQualityEvidence,
   applyQualityReview,
   inspectQualityComments,
   QUALITY_COMMENT_MARK,
   QUALITY_COMMENT_PROP,
-} = await import("@praxis/jira/workflow");
+} = await import("@flagridge/jira/workflow");
 const { JIRA_CFG } = await import("./preview-fixture.mjs");
 const { QualityStore } = await import("../../apps/quality-service/dist/store.js");
 const { startServer } = await import("../../apps/quality-service/dist/server.js");
@@ -67,7 +67,7 @@ const provider = createFixtureJiraProvider({
 });
 const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
 const other = await provider.createIssue({ summary: "other", issueType: "Task" });
-const repo = mkdtempSync(join(tmpdir(), "praxis-qread-"));
+const repo = mkdtempSync(join(tmpdir(), "flagridge-qread-"));
 write(repo, `work-packages/${WP}/manifest.json`, {
   id: WP,
   jiraIssueKey: wp.key,
@@ -82,7 +82,7 @@ writeQualityEvidence(repo, {
   verdict: "PASSED",
   snapshot: { digest: "", files: [] },
 });
-await provider.writePraxisState(wp.key, { qualityState: "pending" });
+await provider.writeFlagridgeState(wp.key, { qualityState: "pending" });
 
 const missing = await qualityReviewShowOp({ repo, wp: WP, reviewId: 1 });
 if (missing.ok !== false || missing.code !== "QUALITY_RUNTIME_UNREACHABLE") {
@@ -90,7 +90,7 @@ if (missing.ok !== false || missing.code !== "QUALITY_RUNTIME_UNREACHABLE") {
 }
 proven.push("unavailable Quality service");
 
-const { qualityApplyPreviewOp } = await import("@praxis/cli/operations");
+const { qualityApplyPreviewOp } = await import("@flagridge/cli/operations");
 const preview = await qualityApplyPreviewOp({ repo, wp: WP, provider });
 const applied = await applyQualityReview({
   provider,
@@ -158,8 +158,8 @@ store.addReview({
 });
 const server = startServer({ store, port, host: "127.0.0.1" });
 await new Promise((r) => setTimeout(r, 80));
-const prevUrl = process.env.PRAXIS_QUALITY_URL;
-process.env.PRAXIS_QUALITY_URL = `http://127.0.0.1:${port}/health`;
+const prevUrl = process.env.FLAGRIDGE_QUALITY_URL;
+process.env.FLAGRIDGE_QUALITY_URL = `http://127.0.0.1:${port}/health`;
 try {
   const none = await qualityReviewShowOp({ repo, wp: WP, reviewId: 99 });
   if (none.ok !== false || none.code !== "QUALITY_REVIEW_MISSING") fail(`missing review ${JSON.stringify(none)}`);
@@ -180,12 +180,12 @@ try {
   if (typeof appliedShow.appliedAt !== "string") fail("appliedAt from storage");
   proven.push("storage-backed applied-state");
 } finally {
-  if (prevUrl === undefined) delete process.env.PRAXIS_QUALITY_URL;
-  else process.env.PRAXIS_QUALITY_URL = prevUrl;
+  if (prevUrl === undefined) delete process.env.FLAGRIDGE_QUALITY_URL;
+  else process.env.FLAGRIDGE_QUALITY_URL = prevUrl;
   store.close();
   await new Promise((res) => server.close(() => res()));
 }
 
-if (String(JIRA_CFG.baseUrl || "").includes("praxis-integration-test.atlassian.net")) fail("live Jira");
+if (String(JIRA_CFG.baseUrl || "").includes("flagridge-integration-test.atlassian.net")) fail("live Jira");
 if (!QUALITY_COMMENT_MARK.includes("Quality")) fail("marker");
 console.log(`PASS quality-readback ${proven.join("; ")}`);

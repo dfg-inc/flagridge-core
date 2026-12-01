@@ -1,16 +1,16 @@
-# praxis-core
+# flagridge-core
 
-Shared Praxis libraries published by **dfg-inc**.
+Shared Flagridge libraries published by **dfg-inc**.
 
-Packages: `@praxis/contracts`, `@praxis/cli`, `@praxis/vcs`, `@praxis/jira`, `@praxis/plugin-sdk`, `@praxis/project-config`, `@praxis/knowledge`, `@praxis/catalog`, `@praxis/testing`.
+Packages: `@flagridge/contracts`, `@flagridge/cli`, `@flagridge/vcs`, `@flagridge/jira`, `@flagridge/plugin-sdk`, `@flagridge/project-config`, `@flagridge/knowledge`, `@flagridge/catalog`, `@flagridge/testing`.
 
-Jira and VCS are **libraries** here. Desktop MCPB lives in [`praxis-runtime`](https://github.com/dfg-inc/praxis-runtime). Role Skills live in the four role repositories.
+Jira and VCS are **libraries** here. Desktop MCPB lives in [`flagridge-runtime`](https://github.com/dfg-inc/flagridge-runtime). Role Skills live in the four role repositories.
 
 ## Clone
 
 ```bash
-git clone https://github.com/dfg-inc/praxis-core.git
-cd praxis-core
+git clone https://github.com/dfg-inc/flagridge-core.git
+cd flagridge-core
 npm ci
 npm run verify
 npm run pack:vendor   # write dist/vendor/<version>/*.tgz
@@ -37,4 +37,4 @@ Installable desktop artifacts are **not** shipped from this repository.
 
 ## Versioning
 
-Each Praxis repository releases on its own version. `ecosystem.json` here records Core's version (`policy: independent`). See [DEPENDENCIES.md](./DEPENDENCIES.md).
+Each Flagridge repository releases on its own version. `ecosystem.json` here records Core's version (`policy: independent`). See [DEPENDENCIES.md](./DEPENDENCIES.md).

@@ -122,7 +122,7 @@ describe("work package lifecycle", () => {
 
 describe("architect WP scope", () => {
   it("hard-scopes explicit workPackageId even when sibling is ready/PLANNED", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-wp-scope-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-wp-scope-"));
     seedWp(repo, "WP-20260914-002", {
       designTitle: "Add reset() to the counter library",
     });
@@ -145,7 +145,7 @@ describe("architect WP scope", () => {
   });
 
   it("returns WORK_PACKAGE_SCOPE_AMBIGUOUS when omitted with two ready WPs", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-wp-ambig-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-wp-ambig-"));
     seedWp(repo, "WP-20260914-002", { designTitle: "Current" });
     seedWp(repo, "WP-20260901-001", { designTitle: "Sibling" });
     expect(() =>
@@ -160,7 +160,7 @@ describe("architect WP scope", () => {
   });
 
   it("rejects explicit historical WP", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-wp-hist-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-wp-hist-"));
     seedWp(repo, "WP-20260901-001", {
       designTitle: "Old",
       phasesComplete: true,
@@ -175,7 +175,7 @@ describe("architect WP scope", () => {
   });
 
   it("rejects invalid resolved titles including ---", () => {
-    const repo = mkdtempSync(join(tmpdir(), "praxis-wp-title-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-wp-title-"));
     seedWp(repo, "WP-20260914-002", { manifestTitle: "---" });
     expect(() =>
       selectArchitectWorkPackages({

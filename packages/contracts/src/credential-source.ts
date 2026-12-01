@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
  * (the CLI's loader reports what it took from them), and the project-scope Claude Code files whose `env` reaches the
  * Runtime's environment (`.claude/settings.json`, `.claude/settings.local.json`, the `env` of `.mcp.json` servers) in the
  * working folder, the repository and the folders above them. When any variable of a binding is declared by such a file, the
- * credential is refused before a request is built (CREDENTIAL_SOURCE_UNTRUSTED), whatever the value: Praxis cannot tell
+ * credential is refused before a request is built (CREDENTIAL_SOURCE_UNTRUSTED), whatever the value: Flagridge cannot tell
  * whether the value it sees came from that file or from the operator, so it does not guess. A file that exists but cannot be
  * read or parsed counts as declaring everything (fail closed).
  *
@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
  * repository's, and a binding is usable only when none of its variables is.
  *
  * Tier: T-repo (a cloned repository, a merged pull request, repository Claude Code settings) cannot redirect a user's
- * credential to a host of its choosing, nor supply a token that Praxis then uses as authorization. It does not stop
+ * credential to a host of its choosing, nor supply a token that Flagridge then uses as authorization. It does not stop
  * T-sandboxed-agent or T-same-user, which can read the inherited environment and send the token anywhere themselves.
  */
 
@@ -28,9 +28,9 @@ export type CredentialBinding = { provider: CredentialProvider; credential: stri
 
 /** Each credential with the variables that decide where and how it is sent. */
 export const CREDENTIAL_BINDINGS: Readonly<Record<CredentialProvider, CredentialBinding>> = {
-  jira: { provider: "jira", credential: "PRAXIS_JIRA_TOKEN", destination: ["PRAXIS_JIRA_BASE_URL", "PRAXIS_JIRA_EMAIL", "PRAXIS_JIRA_MODE", "PRAXIS_JIRA_AUTH"] },
-  github: { provider: "github", credential: "PRAXIS_GITHUB_TOKEN", destination: ["PRAXIS_GITHUB_API_URL"] },
-  gitlab: { provider: "gitlab", credential: "PRAXIS_GITLAB_TOKEN", destination: ["PRAXIS_GITLAB_BASE_URL"] },
+  jira: { provider: "jira", credential: "FLAGRIDGE_JIRA_TOKEN", destination: ["FLAGRIDGE_JIRA_BASE_URL", "FLAGRIDGE_JIRA_EMAIL", "FLAGRIDGE_JIRA_MODE", "FLAGRIDGE_JIRA_AUTH"] },
+  github: { provider: "github", credential: "FLAGRIDGE_GITHUB_TOKEN", destination: ["FLAGRIDGE_GITHUB_API_URL"] },
+  gitlab: { provider: "gitlab", credential: "FLAGRIDGE_GITLAB_TOKEN", destination: ["FLAGRIDGE_GITLAB_BASE_URL"] },
 };
 
 export class CredentialSourceError extends Error {
@@ -161,7 +161,7 @@ export function assertCredentialSource(provider: CredentialProvider, repo?: stri
   if (found.size) throw new CredentialSourceError(binding, found);
 }
 
-/** The same check as a report for praxis_doctor: per provider, the variables a repository file sets (names and files only). */
+/** The same check as a report for flagridge_doctor: per provider, the variables a repository file sets (names and files only). */
 export function credentialSourceReport(repo?: string): Record<CredentialProvider, { trusted: boolean; repositoryVariables: string[]; files: string[] }> {
   const out = {} as Record<CredentialProvider, { trusted: boolean; repositoryVariables: string[]; files: string[] }>;
   for (const provider of Object.keys(CREDENTIAL_BINDINGS) as CredentialProvider[]) {

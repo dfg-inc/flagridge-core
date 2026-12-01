@@ -75,7 +75,7 @@ function writePrecedent(
 
 describe("knowledge slice", () => {
   it("returns product override over company", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writeRule(join(root, "company/rules"), "task-schema", ["ba", "architect"], ["plan"]);
     writeRule(join(root, "product/gds/rules"), "task-schema", ["ba"], ["plan"]);
     const slice = loadApplicableSlice({
@@ -90,7 +90,7 @@ describe("knowledge slice", () => {
   });
 
   it("returns service override over product", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writeRule(join(root, "company/rules"), "task-schema", ["ba"], ["plan"]);
     writeRule(join(root, "product/gds/rules"), "task-schema", ["ba"], ["plan"]);
     writeRule(join(root, "service/api/rules"), "task-schema", ["ba"], ["plan"]);
@@ -106,7 +106,7 @@ describe("knowledge slice", () => {
   });
 
   it("filters by role and stage", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writeRule(join(root, "company/rules"), "ba-only", ["ba"], ["research"]);
     writeRule(join(root, "company/rules"), "arch-plan", ["architect"], ["plan"]);
     const slice = loadApplicableSlice({
@@ -118,7 +118,7 @@ describe("knowledge slice", () => {
   });
 
   it("one rule applies to multiple roles without duplicate files", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writeRule(join(root, "company/rules"), "shared", ["ba", "architect"], ["research", "plan"]);
     const ba = loadApplicableSlice({
       knowledgeRoot: root,
@@ -136,7 +136,7 @@ describe("knowledge slice", () => {
   });
 
   it("reports malformed rule frontmatter fields", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     mkdirSync(join(root, "company/rules"), { recursive: true });
     writeFileSync(
       join(root, "company/rules/bad.md"),
@@ -153,7 +153,7 @@ describe("knowledge slice", () => {
   });
 
   it("empty slice message", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     mkdirSync(join(root, "company/rules"), { recursive: true });
     const slice = loadApplicableSlice({
       knowledgeRoot: root,
@@ -164,7 +164,7 @@ describe("knowledge slice", () => {
   });
 
   it("returns scoped precedents for matching product context", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writePrecedent(
       join(root, "company/precedents"),
       "PREC-company",
@@ -200,7 +200,7 @@ describe("knowledge slice", () => {
   });
 
   it("surfaces malformed precedents as errors", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writePrecedent(join(root, "company/precedents"), "PREC-bad", ["architect"], ["plan"], {
       omitSection: "Why",
     });
@@ -219,7 +219,7 @@ describe("knowledge slice", () => {
   });
 
   it("exposes obsolete tool binding review on migrated rules", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-knowledge-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-knowledge-"));
     writeRule(join(root, "company/rules"), "tracker-workflow", ["ba"], ["research"], [
       "sourceDoc: handbook",
       'sourceVersion: "1.0.0"',
@@ -247,7 +247,7 @@ describe("knowledge slice", () => {
 
 describe("precedent template", () => {
   it("parses four required sections", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-prec-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-prec-"));
     const path = join(root, "p.md");
     writeFileSync(
       path,
@@ -267,7 +267,7 @@ describe("precedent template", () => {
   });
 
   it("parseScopedPrecedentFile requires frontmatter and sections", () => {
-    const root = mkdtempSync(join(tmpdir(), "praxis-scoped-prec-"));
+    const root = mkdtempSync(join(tmpdir(), "flagridge-scoped-prec-"));
     const path = join(root, "p.md");
     writeFileSync(
       path,

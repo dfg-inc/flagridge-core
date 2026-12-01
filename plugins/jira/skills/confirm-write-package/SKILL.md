@@ -15,7 +15,7 @@ WBS **3.8** gate: prepared set (e.g. one feature, several stories, links, fix ve
 
 ## Config (Jira Server)
 
-Same env as other jira skills: `PRAXIS_JIRA_BASE_URL`, `PRAXIS_JIRA_TOKEN`, `PRAXIS_JIRA_PROJECT_KEY`. All calls use `/rest/api/2/...`.
+Same env as other jira skills: `FLAGRIDGE_JIRA_BASE_URL`, `FLAGRIDGE_JIRA_TOKEN`, `FLAGRIDGE_JIRA_PROJECT_KEY`. All calls use `/rest/api/2/...`.
 
 ## Preview package shape
 

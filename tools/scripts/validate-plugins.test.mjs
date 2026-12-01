@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 function makePlugin(files) {
-  const dir = mkdtempSync(join(tmpdir(), "praxis-plugin-validate-"));
+  const dir = mkdtempSync(join(tmpdir(), "flagridge-plugin-validate-"));
   tempDirs.push(dir);
   for (const [rel, content] of Object.entries(files)) {
     const abs = join(dir, rel);

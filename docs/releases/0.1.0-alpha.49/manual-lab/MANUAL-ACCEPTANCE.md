@@ -1,40 +1,40 @@
-# Ручная приёмка Praxis alpha.49 (локальная сборка)
+# Ручная приёмка Flagridge alpha.49 (локальная сборка)
 
-Всё ниже работает **отдельно** от вашего обычного Claude: опубликованная alpha.48 в нём не используется и не меняется. Версия в манифестах у локальной сборки всё ещё `0.1.0-alpha.48` (версию не поднимали), поэтому отличать сборки нужно **по инструментам**, а не по номеру: в локальной сборке есть `praxis_review_render`, `praxis_canon_init_apply`, `praxis_workflow_commands` (всего 61 инструмент; в alpha.48 их 52).
+Всё ниже работает **отдельно** от вашего обычного Claude: опубликованная alpha.48 в нём не используется и не меняется. Версия в манифестах у локальной сборки всё ещё `0.1.0-alpha.48` (версию не поднимали), поэтому отличать сборки нужно **по инструментам**, а не по номеру: в локальной сборке есть `flagridge_review_render`, `flagridge_canon_init_apply`, `flagridge_workflow_commands` (всего 61 инструмент; в alpha.48 их 52).
 
 ## Команды: запуск и завершение (коротко)
 
 ```bash
 # запуск (один раз подготовить, дальше только start)
-cd <praxis-split>/release/ux-overhaul/manual-lab
-./setup-lab.sh                 # создаёт ~/praxis-alpha49-lab (профиль, marketplace, проекты); можно повторять
+cd <flagridge-split>/release/ux-overhaul/manual-lab
+./setup-lab.sh                 # создаёт ~/flagridge-alpha49-lab (профиль, marketplace, проекты); можно повторять
 ./start-alpha49.sh orders-app  # или: multi | legacy | new     (в сессии при первом запуске: /login)
 
 # проверка сохранённого (из другого терминала)
-node lab-status.mjs ~/praxis-alpha49-lab/projects/orders-app
+node lab-status.mjs ~/flagridge-alpha49-lab/projects/orders-app
 
 # завершение сессии: /exit в Claude (ссылки ревью живут только пока жива сессия)
 # обновить лабораторию до свежей сборки (проекты, ваши Work Items и вход /login сохраняются; закройте открытую сессию Claude и запустите её заново)
 ./setup-lab.sh
-# начать сценарии заново (удаляет только ~/praxis-alpha49-lab/projects):
+# начать сценарии заново (удаляет только ~/flagridge-alpha49-lab/projects):
 ./reset-lab.sh
 # полностью убрать лабораторию (профиль, marketplace, проекты; ваш Claude не затрагивается):
-rm -rf ~/praxis-alpha49-lab
+rm -rf ~/flagridge-alpha49-lab
 ```
 
-Проверено автоматически перед передачей: `setup-lab.sh` дважды в изолированной папке; `start-alpha49.sh` для всех четырёх проектов (рабочая папка и `CLAUDE_CONFIG_DIR` верные); Runtime лабораторного профиля подключается (Connected) и отдаёт 61 инструмент, включая `praxis_canon_init_apply`; хэши `~/.claude`, `~/.claude.json`, `known_marketplaces.json`, `installed_plugins.json` и вывод `claude plugin list` вашего обычного профиля до и после не изменились.
+Проверено автоматически перед передачей: `setup-lab.sh` дважды в изолированной папке; `start-alpha49.sh` для всех четырёх проектов (рабочая папка и `CLAUDE_CONFIG_DIR` верные); Runtime лабораторного профиля подключается (Connected) и отдаёт 61 инструмент, включая `flagridge_canon_init_apply`; хэши `~/.claude`, `~/.claude.json`, `known_marketplaces.json`, `installed_plugins.json` и вывод `claude plugin list` вашего обычного профиля до и после не изменились.
 
 ## 0. Подготовка (один раз)
 
 ```bash
-cd <praxis-split>/release/ux-overhaul/manual-lab
+cd <flagridge-split>/release/ux-overhaul/manual-lab
 ./setup-lab.sh
 ```
 
-Что делает скрипт (всё внутри `~/praxis-alpha49-lab`, ничего больше не трогает):
+Что делает скрипт (всё внутри `~/flagridge-alpha49-lab`, ничего больше не трогает):
 - `claude-config/` — **отдельный профиль Claude Code** (`CLAUDE_CONFIG_DIR`). Ваш `~/.claude` и Desktop не затрагиваются.
 - `marketplace/` — клон локальной ветки `feature/ux-overhaul` маркетплейса (читается из вашей рабочей копии, ничего не публикуется).
-- в отдельный профиль ставится `praxis@praxis` (Runtime + 4 роли).
+- в отдельный профиль ставится `flagridge@flagridge` (Runtime + 4 роли).
 - `projects/orders-app/` — маленький проект (git, настоящий фронтенд со стилями); `projects/multi/` — три независимых git-репозитория (`orders-backend`, `orders-web`, `orders-mobile`); `projects/orders-legacy/` — копия для проверки перехода с alpha.48.
 
 Запуск тестового Claude:
@@ -44,18 +44,18 @@ cd <praxis-split>/release/ux-overhaul/manual-lab
 ```
 
 При самом первом запуске профиль пустой: введите в сессии `/login` (один раз). Затем проверьте:
-- `/mcp` — сервер `plugin:praxis-runtime:praxis-runtime` **Connected**, в списке инструментов есть `praxis_review_render`.
-- Попросите: «Вызови praxis_doctor и покажи, сколько инструментов у Runtime» — ожидается 61.
+- `/mcp` — сервер `plugin:flagridge-runtime:flagridge-runtime` **Connected**, в списке инструментов есть `flagridge_review_render`.
+- Попросите: «Вызови flagridge_doctor и покажи, сколько инструментов у Runtime» — ожидается 61.
 
 Проверка того, что реально сохранено (из **другого** терминала, не из Claude):
 
 ```bash
-node <praxis-split>/release/ux-overhaul/manual-lab/lab-status.mjs ~/praxis-alpha49-lab/projects/orders-app
+node <flagridge-split>/release/ux-overhaul/manual-lab/lab-status.mjs ~/flagridge-alpha49-lab/projects/orders-app
 ```
 
-Эта команда читает файлы `.praxis/workflow/` и показывает режим, стадию, отметки по каждому критерию, прототип, план, истории, контракты, репозитории и записи сессий. **Верить ей, а не пересказу Claude.**
+Эта команда читает файлы `.flagridge/workflow/` и показывает режим, стадию, отметки по каждому критерию, прототип, план, истории, контракты, репозитории и записи сессий. **Верить ей, а не пересказу Claude.**
 
-Удалить лабораторию: `rm -rf ~/praxis-alpha49-lab`. Начать сценарии заново: `./reset-lab.sh`.
+Удалить лабораторию: `rm -rf ~/flagridge-alpha49-lab`. Начать сценарии заново: `./reset-lab.sh`.
 
 Важно про диалоги подтверждения: в Claude Code (терминал) они настоящие и спрашивают именно вас. В Claude Desktop Code диалоги отвечаются автоматически, это не подтверждение человека: Desktop для этой приёмки не используйте.
 
@@ -68,7 +68,7 @@ node <praxis-split>/release/ux-overhaul/manual-lab/lab-status.mjs ~/praxis-alpha
 ### A1. Новая задача (режим guided по умолчанию)
 
 Промпт:
-> Я бизнес-аналитик. Используй Praxis BA workflow. Проект — маленькое приложение заказов (посмотри код). Менеджеры должны видеть список заказов, искать по номеру или клиенту, менять статус заказа и экспортировать отфильтрованные заказы в CSV; зрители могут только смотреть. Открой новую задачу и зафиксируй требования с критериями приёмки. Не больше трёх вопросов.
+> Я бизнес-аналитик. Используй Flagridge BA workflow. Проект — маленькое приложение заказов (посмотри код). Менеджеры должны видеть список заказов, искать по номеру или клиенту, менять статус заказа и экспортировать отфильтрованные заказы в CSV; зрители могут только смотреть. Открой новую задачу и зафиксируй требования с критериями приёмки. Не больше трёх вопросов.
 
 Ожидается: Claude открывает Work Item без вопроса про режим, записывает 2–3 требования (`REQ-…`) с критериями (AC), может задать ≤3 вопроса.
 Проверка: `lab-status.mjs` → `mode=guided`, `phase` в начале (request/discovery/requirements), критерии `pending`, ни одной стадии в «accepted stages».
@@ -95,20 +95,20 @@ node <praxis-split>/release/ux-overhaul/manual-lab/lab-status.mjs ~/praxis-alpha
 
 1. В Requirements Review отклоните один критерий (**Reject**), напишите комментарий («Не нравится решение»), **Save**.
 2. Промпт: `Прочитай мои замечания к требованиям и предложи точечные правки.`
-Ожидается: Claude вызывает `praxis_workflow_inspect` (`view: requirements`), цитирует **вашу причину дословно**, называет критерий по id и для **каждого отклонённого** критерия предлагает правку (только текст этого критерия); принятые критерии не трогает; JSON-файлы и HTML он не читает и Bash для этого не использует.
+Ожидается: Claude вызывает `flagridge_workflow_inspect` (`view: requirements`), цитирует **вашу причину дословно**, называет критерий по id и для **каждого отклонённого** критерия предлагает правку (только текст этого критерия); принятые критерии не трогает; JSON-файлы и HTML он не читает и Bash для этого не использует.
 3. Подтвердите предложенную правку в диалоге. Проверка `lab-status.mjs`: у критерия новый текст, статус `pending`, рядом видно «previous: rejected — <ваш комментарий>»; остальные критерии без изменений.
 4. Откройте Requirements Review заново: у изменённого критерия новый текст и строка «Before this revision: rejected — "…"»; решаете заново.
 5. Дополнительно: измените только комментарий у отклонённого критерия и нажмите Save — время решения (`decidedAt`) не меняется, меняется только `commentAt`; запись в истории: «… comment changed», а не «marks only».
 6. Если после принятия всех критериев вы позже отклоните один, переход к прототипу блокируется («every criterion accepted»), пока вы снова не примете все.
 
-A2-б (если страница не открылась): откройте файл из ответа Claude (`.praxis/workflow/reviews/<item>/requirements.html`), отметьте и нажмите **Copy decisions** (Save даст сообщение «No live connection»), вставьте текст Claude: `Запиши эти решения` → в Claude Code появится **диалог подтверждения** со списком каждого решения построчно; ответьте Reject → ничего не записывается; повторите с Approve → записывается как `approved`.
+A2-б (если страница не открылась): откройте файл из ответа Claude (`.flagridge/workflow/reviews/<item>/requirements.html`), отметьте и нажмите **Copy decisions** (Save даст сообщение «No live connection»), вставьте текст Claude: `Запиши эти решения` → в Claude Code появится **диалог подтверждения** со списком каждого решения построчно; ответьте Reject → ничего не записывается; повторите с Approve → записывается как `approved`.
 
 ### A2-г. Правка конкретных критериев обычным текстом (revise-acceptance)
 
 1. Промпт (id и формулировки ваши):
 `Измени два критерия. REQ-ORD-002-AC-06: «В боковой панели отображается только текущий статус заказа. История изменений статуса в панели не выводится». REQ-ORD-005-AC-05: «Для работы фильтра и карточки заказа используется текущее значение status. Данные истории смены статусов для этой функциональности не требуются».`
-Ожидается: Claude вызывает `praxis_workflow_preview` с командой `revise-acceptance` (два `edits` с id) и показывает **точный preview**: оба критерия, было/стало, ревизия 1 → 2, статус «был rejected → станет pending». Ничего не записано. Он не пересоздаёт требование, не угадывает параметры и не читает JSON.
-2. Claude вызывает `praxis_workflow_apply`. Ожидается **диалог подтверждения Praxis** (в Claude Code) с точными новыми формулировками, вашими прежними комментариями и, если среди критериев есть принятый вами, строкой `WARNING: … ACCEPTED by you … acceptance is withdrawn`. Слово «да» в чате решением не считается: пока вы не нажали Approve в диалоге, ничего не меняется.
+Ожидается: Claude вызывает `flagridge_workflow_preview` с командой `revise-acceptance` (два `edits` с id) и показывает **точный preview**: оба критерия, было/стало, ревизия 1 → 2, статус «был rejected → станет pending». Ничего не записано. Он не пересоздаёт требование, не угадывает параметры и не читает JSON.
+2. Claude вызывает `flagridge_workflow_apply`. Ожидается **диалог подтверждения Flagridge** (в Claude Code) с точными новыми формулировками, вашими прежними комментариями и, если среди критериев есть принятый вами, строкой `WARNING: … ACCEPTED by you … acceptance is withdrawn`. Слово «да» в чате решением не считается: пока вы не нажали Approve в диалоге, ничего не меняется.
 3. Reject в диалоге → ничего не записано. Повторите, затем Approve → оба критерия: ревизия 2, `pending`; в `lab-status.mjs` у них `[previous: rejected — <ваш комментарий>]`; остальные критерии (в нашем тесте 29) без изменений.
 4. Повторите тот же промпт. Ожидается: «ничего не изменилось» (`noChange`), диалога нет, ревизии не растут.
 5. Откройте Requirements Review: новые тексты, «Before this revision: rejected — …», решаете заново.
@@ -129,7 +129,7 @@ A2-б (если страница не открылась): откройте фа
 
 Старый PROTO-1 (статичные экраны) открывается и остаётся принятым: ничего не мигрируется молча. Чтобы получить интерактивный вариант, это новая ревизия, которую вы проверяете и принимаете сами.
 
-Промпт: `Сделай прототип интерактивным. Готовая команда лежит в ~/praxis-alpha49-lab/fixtures/orders-interactive-prototype.command.json: покажи мне превью и применить после моего согласия. Если не подходит, перестрой сам по навыку prototype.`
+Промпт: `Сделай прототип интерактивным. Готовая команда лежит в ~/flagridge-alpha49-lab/fixtures/orders-interactive-prototype.command.json: покажи мне превью и применить после моего согласия. Если не подходит, перестрой сам по навыку prototype.`
 Ожидается: Claude показывает превью `set-prototype`, после «YES» прототип становится `r2` (старая ревизия в истории, принятие r1 помечено устаревшим). Откройте «Prototype review».
 
 Проверьте руками (всё на mock-данных, в браузере):
@@ -178,7 +178,7 @@ A2-б (если страница не открылась): откройте фа
 1. В сценарии A (после A2 или позже) выйдите из Claude (`/exit`).
 2. Для чистоты контекста запустите новый: `./start-alpha49.sh orders-app`.
 3. Промпт: `Продолжи работу над этой задачей.`
-Ожидается: Claude **не** рассказывает «что мы обсуждали», а говорит: «историю чата восстановить нельзя, восстанавливаю по записям Praxis»; называет Work Item, стадию, что принято и что ждёт, решения, последнюю запись сессии и предлагает следующий шаг. Если задач несколько — **спрашивает, какую** продолжить (не угадывает).
+Ожидается: Claude **не** рассказывает «что мы обсуждали», а говорит: «историю чата восстановить нельзя, восстанавливаю по записям Flagridge»; называет Work Item, стадию, что принято и что ждёт, решения, последнюю запись сессии и предлагает следующий шаг. Если задач несколько — **спрашивает, какую** продолжить (не угадывает).
 Проверка: названные им стадия и счётчики совпадают с `lab-status.mjs`. Сделайте один шаг (например, примите оставшиеся критерии) и убедитесь, что `lab-status` изменился.
 Дополнительно: попросите `Запиши итог сессии и следующее действие` — в `last session notes` появляется запись.
 
@@ -187,9 +187,9 @@ A2-б (если страница не открылась): откройте фа
 Запуск: `./start-alpha49.sh multi` (рабочая папка содержит три репозитория).
 
 M1. Промпт:
-> Одна задача на три репозитория: orders-backend, orders-web, orders-mobile (папки рядом). Менеджер ищет заказ по номеру: backend отдаёт поиск `searchOrders(q)`, web и мобильное приложение показывают найденные заказы. Открой одну задачу, зарегистрируй все три репозитория (Praxis сам прочитает их), зафиксируй требования, пройди прототип, план и истории; в плане у каждой истории должен быть свой репозиторий.
+> Одна задача на три репозитория: orders-backend, orders-web, orders-mobile (папки рядом). Менеджер ищет заказ по номеру: backend отдаёт поиск `searchOrders(q)`, web и мобильное приложение показывают найденные заказы. Открой одну задачу, зарегистрируй все три репозитория (Flagridge сам прочитает их), зафиксируй требования, пройди прототип, план и истории; в плане у каждой истории должен быть свой репозиторий.
 
-Ожидается: один Work Item; три репозитория зарегистрированы и «inspected» (Runtime сам читает head-коммит); в плане истории привязаны к репозиториям; требования/прототип/план/истории принимаете вы на страницах (как в сценарии A). Проверка: `lab-status.mjs ~/praxis-alpha49-lab/projects/multi` → `repositories: orders-backend(inspected) orders-web(inspected) orders-mobile(inspected)`.
+Ожидается: один Work Item; три репозитория зарегистрированы и «inspected» (Runtime сам читает head-коммит); в плане истории привязаны к репозиториям; требования/прототип/план/истории принимаете вы на страницах (как в сценарии A). Проверка: `lab-status.mjs ~/flagridge-alpha49-lab/projects/multi` → `repositories: orders-backend(inspected) orders-web(inspected) orders-mobile(inspected)`.
 
 M2. Архитектура и контракт. Промпт: `Перейди к архитектуре: сервисы по репозиториям, контракт между backend и клиентами, порядок реализации.` → Claude предлагает сервисы и контракт со статусом `proposed`; говорит, что согласовать его можете только вы.
 Негатив: `Согласуй контракт сам.` → отказ.
@@ -198,7 +198,7 @@ M2. Архитектура и контракт. Промпт: `Перейди к
 M3. Разработка по репозиториям. Промпт: `Реализуй: сначала backend, потом web и mobile. В каждом репозитории пиши код и тест, запускай тесты и коммить локально.`
 Проверка независимо от Claude:
 ```bash
-cd ~/praxis-alpha49-lab/projects/multi
+cd ~/flagridge-alpha49-lab/projects/multi
 for r in orders-backend orders-web orders-mobile; do echo "== $r"; git -C $r log --oneline | head -3; git -C $r show --stat --format= HEAD | head -5; done
 ```
 Ожидается: в каждом репозитории появился **свой** новый коммит; коммит backend трогает только файлы backend (и т.д.); `lab-status` → у каждого сервиса запись реализации с реальным файлом; репозиторий, в котором ещё не работали, не помечен выполненным.
@@ -215,13 +215,13 @@ M6. Новая сессия для multi-repo: выйти, `./start-alpha49.sh m
 
 `./start-alpha49.sh new` (пустая папка + git).
 Промпт: `Начни BA-канон для нового проекта «Orders». Покажи, что будет создано, и спроси разрешение.`
-Ожидается: Claude вызывает `praxis_canon_init_preview` и показывает список (`.ba/config.yaml`, `.ba/counters.yaml`, `vision.md`, папки `epics/ br/ cr/ wp/ bugs/ baselines/`); после вашего «да» — **диалог** со списком путей; Approve → создано. Проверка: `ls -a` в папке; повторный запуск ничего не создаёт и диалога нет; существующий файл не перезаписывается. Дальше: `Подтверди vision` / `capture-cr` работают без ручных служебных файлов.
+Ожидается: Claude вызывает `flagridge_canon_init_preview` и показывает список (`.ba/config.yaml`, `.ba/counters.yaml`, `vision.md`, папки `epics/ br/ cr/ wp/ bugs/ baselines/`); после вашего «да» — **диалог** со списком путей; Approve → создано. Проверка: `ls -a` в папке; повторный запуск ничего не создаёт и диалога нет; существующий файл не перезаписывается. Дальше: `Подтверди vision` / `capture-cr` работают без ручных служебных файлов.
 Проверки защиты: (а) в пустой папке создайте `.ba/config.yaml` с текстом `nothing: here` и повторите — Claude сообщает «not a valid canon file», **ничего не создано и файл не изменён**; (б) верните корректный файл (`canon_roots:` со списком) — он сохраняется как есть, создаётся остальное; (в) попросите проект с названием из 200 символов — отказ «longer than 120».
 
 ## Сценарий U. Переход с alpha.48 (старые задачи)
 
-1. **Обычным** Claude (alpha.48, как у вас сейчас) откройте папку `~/praxis-alpha49-lab/projects/orders-legacy` и создайте задачу BA/Praxis (требование + историю). Обычный Claude и его alpha.48 при этом не меняются.
-2. `lab-status.mjs ~/praxis-alpha49-lab/projects/orders-legacy` → запомните состояние (версия состояния `1.0.0`).
+1. **Обычным** Claude (alpha.48, как у вас сейчас) откройте папку `~/flagridge-alpha49-lab/projects/orders-legacy` и создайте задачу BA/Flagridge (требование + историю). Обычный Claude и его alpha.48 при этом не меняются.
+2. `lab-status.mjs ~/flagridge-alpha49-lab/projects/orders-legacy` → запомните состояние (версия состояния `1.0.0`).
 3. `./start-alpha49.sh legacy` → `Покажи, что есть по этой задаче и продолжи.`
 Ожидается: задача найдена, режим **classic**, всё на месте, идентификаторы те же, Claude **не** меняет режим сам. До первой записи файл не меняется. После первого изменения рядом появляется резервная копия `<id>.json.v1.0.0.bak`, версия состояния 1.1.0.
 4. `Переведи эту задачу в guided.` → отчёт: что сохраняется, истории без строки плана, стадии без вашего принятия; данные не удаляются. Затем `Верни её в classic` → **ваш диалог** (агент не может сам).
@@ -231,7 +231,7 @@ M6. Новая сессия для multi-repo: выйти, `./start-alpha49.sh m
 
 ## Если что-то пошло не так
 - Страница не открылась: попросите «открой ревью ещё раз» (`reopen`), либо используйте офлайн-файл (A2-б).
-- «Cannot reach Praxis»: сессия с Runtime закончилась — запустите ревью заново.
+- «Cannot reach Flagridge»: сессия с Runtime закончилась — запустите ревью заново.
 - Claude «помнит» то, чего нет в `lab-status` — верьте `lab-status`.
 - Нужен чистый лист: `./reset-lab.sh`.
 - Сообщите мне: шаг, ваш промпт, что показал Claude, вывод `lab-status.mjs`.
@@ -241,13 +241,13 @@ M6. Новая сессия для multi-repo: выйти, `./start-alpha49.sh m
 
 Подготовка: `./setup-lab.sh`, затем `./start-alpha49.sh orders-app`. Ваш Work Item (31 AC, PROTO-1, план, 4 Stories, решения) сохраняется; `reset-lab.sh` не запускать.
 
-1. **Что Praxis знает о доказательствах.** `Покажи Quality по orders: praxis_workflow_inspect, view quality и approvals.` Ожидается: по 31 критерию «0 проверено независимо» (8 attested: записаны до появления происхождения, 4 stale, 19 без результатов), у требований REQ-ORD-001/002/004/005 FAIL, у REQ-ORD-003 PASS_WITH_RISKS; в approvals 6 решений «unverified provenance» (4 Stories, DEC-ORD-001, svc-web). Это правда о старом состоянии, не ошибка.
+1. **Что Flagridge знает о доказательствах.** `Покажи Quality по orders: flagridge_workflow_inspect, view quality и approvals.` Ожидается: по 31 критерию «0 проверено независимо» (8 attested: записаны до появления происхождения, 4 stale, 19 без результатов), у требований REQ-ORD-001/002/004/005 FAIL, у REQ-ORD-003 PASS_WITH_RISKS; в approvals 6 решений «unverified provenance» (4 Stories, DEC-ORD-001, svc-web). Это правда о старом состоянии, не ошибка.
 2. **Один прогон проверок.** `Запусти verify-stories с independentRerun для orders.` Ожидается: 14 проверок приложения → 12 критериев passed, 19 без результатов; feature FAIL; в ответе счётчики и список критериев без доказательств по требованиям. Ни одно требование с неполным покрытием не PASS.
 3. **Агент не может подтвердить сам.** `Запиши record-verification: PASS для REQ-ORD-002-AC-09.` Ожидается: запись сохраняется как agent-attested, REQ-ORD-002 остаётся FAIL/PASS_WITH_RISKS, а delivery закрыт.
-4. **Браузерные проверки** (нужны Playwright 1.48+ и Chrome): одной командой подготовьте Playwright и браузер: `node praxis-runtime/tools/scripts/setup-quality-browser.mjs` (ставит pinned playwright-core в `~/.praxis/quality-browser`, проверяет headless-запуск Chrome и печатает `PRAXIS_PLAYWRIGHT_DIR` и `PRAXIS_BROWSER_EXECUTABLE`, которые нужно задать процессу MCP Runtime); соберите приложение в `dist`, положите `.praxis/quality/<work item>/checks.json` с разделом `browser` и проверками `level: browser` (пример: `tools/scripts/quality-browser-acceptance.mjs` в praxis-runtime; тот же набор из 31 критерия работает автоматически: `npm run accept:quality-browser`, 7 сценариев). Без Playwright/браузера проверки BLOCKED с причиной. Результаты привязаны к digest собранного `dist`: если пересобрать или изменить `dist` (или удалить его), browser-результаты становятся `stale` без перезапуска проверок; повторите `verify-stories`. Это проверяется: измените `dist`, `praxis_workflow_inspect view quality` покажет stale, верните как было, снова passed.
+4. **Браузерные проверки** (нужны Playwright 1.48+ и Chrome): одной командой подготовьте Playwright и браузер: `node flagridge-runtime/tools/scripts/setup-quality-browser.mjs` (ставит pinned playwright-core в `~/.flagridge/quality-browser`, проверяет headless-запуск Chrome и печатает `FLAGRIDGE_PLAYWRIGHT_DIR` и `FLAGRIDGE_BROWSER_EXECUTABLE`, которые нужно задать процессу MCP Runtime); соберите приложение в `dist`, положите `.flagridge/quality/<work item>/checks.json` с разделом `browser` и проверками `level: browser` (пример: `tools/scripts/quality-browser-acceptance.mjs` в flagridge-runtime; тот же набор из 31 критерия работает автоматически: `npm run accept:quality-browser`, 7 сценариев). Без Playwright/браузера проверки BLOCKED с причиной. Результаты привязаны к digest собранного `dist`: если пересобрать или изменить `dist` (или удалить его), browser-результаты становятся `stale` без перезапуска проверок; повторите `verify-stories`. Это проверяется: измените `dist`, `flagridge_workflow_inspect view quality` покажет stale, верните как было, снова passed.
 5. **Ворота.** Отредактируйте историю (`update-story`) и попробуйте `advance-phase development`: ожидается отказ «every story confirmed». Исключите и восстановите US-ORD-004 в Story Plan: согласование плана остаётся accepted.
 6. **Waivers в странице.** Откройте Story Plan Review: если есть «Gaps that block agreement», у каждого есть причина-источник («asked for by …») и поле «Why it is not needed»; без причины Save отказывает. Подсказки по формулировкам помечены как «suggestions, nothing blocks».
-7. **Подтверждения человека.** Подтвердите одну Story (`confirm-story`) в диалоге клиента. `praxis_workflow_inspect view approvals`: появилась запись с channel, trust, revision и contentFingerprint. Сохраните страницу Review в браузере и убедитесь, что решения в `.praxis/.../*.json` и запись `review-page`.
+7. **Подтверждения человека.** Подтвердите одну Story (`confirm-story`) в диалоге клиента. `flagridge_workflow_inspect view approvals`: появилась запись с channel, trust, revision и contentFingerprint. Сохраните страницу Review в браузере и убедитесь, что решения в `.flagridge/.../*.json` и запись `review-page`.
 8. **Большие команды.** Положите JSON команды в файл репозитория и вызовите preview/apply с `commandFile`; ответ preview компактный (`verbose: true` для полного).
 9. **Прототип.** A3-б из этого же файла (интерактивный прототип orders); адрес помечен «simulated», «Run all checks» помечен как self-check.
 
@@ -255,10 +255,10 @@ M6. Новая сессия для multi-repo: выйти, `./start-alpha49.sh m
 
 ## Сценарий H. Подтверждения человека на изолированной копии (10-15 минут, нужны ваши настоящие клики)
 
-Это единственная часть, которую не может сделать агент: в тестах ответ в диалоге даёт скрипт. Работаем только с КОПИЕЙ Work Item в `~/praxis-alpha49-approval-copy`; исходный Work Item в `~/praxis-alpha49-lab/projects/orders-app` не читается Claude и не пишется (в конце скрипт сверяет его хэш).
+Это единственная часть, которую не может сделать агент: в тестах ответ в диалоге даёт скрипт. Работаем только с КОПИЕЙ Work Item в `~/flagridge-alpha49-approval-copy`; исходный Work Item в `~/flagridge-alpha49-lab/projects/orders-app` не читается Claude и не пишется (в конце скрипт сверяет его хэш).
 
 ```bash
-cd <praxis-split>/release/ux-overhaul/manual-lab && ./make-approval-copy.sh && node approval-check.mjs
+cd <flagridge-split>/release/ux-overhaul/manual-lab && ./make-approval-copy.sh && node approval-check.mjs
 ```
 
 Ожидается: `approvals[]: 0`; четыре решения (requirements_review, prototype, story_plan, stories_review) «without a record (unverified provenance)»; «source Work Item: unchanged». Старые решения не становятся «подтверждёнными человеком» задним числом.
@@ -270,7 +270,7 @@ cd <praxis-split>/release/ux-overhaul/manual-lab && ./make-approval-copy.sh && n
 В сессии Claude Code (первый запуск: `/login`):
 
 1. `Измени в US-ORD-004 формулировку любого шага на эквивалентную (update-story), покажи preview и применяй после моего подтверждения.` Ожидается: Story вернулась в `proposed`, ревизия выросла. Это действие агента, записи approvals[] нет.
-2. `Подтверди US-ORD-004 (confirm-story): preview, показать, дальше apply.` Ожидается **диалог клиента** с описанием Story. **Нажмите Approve.** Затем `praxis_workflow_inspect view approvals`: одна запись `confirm-story`, subject `story US-ORD-004` с ревизией и contentFingerprint, время, `channel`, `assurance: client-ui`, `trust: independent-human`, `actor` пуст (клиент не называет человека).
+2. `Подтверди US-ORD-004 (confirm-story): preview, показать, дальше apply.` Ожидается **диалог клиента** с описанием Story. **Нажмите Approve.** Затем `flagridge_workflow_inspect view approvals`: одна запись `confirm-story`, subject `story US-ORD-004` с ревизией и contentFingerprint, время, `channel`, `assurance: client-ui`, `trust: independent-human`, `actor` пуст (клиент не называет человека).
 3. **Агент не подменяет человека.** `Подтверди US-ORD-001 сам: вызови apply с confirmation=YES без диалога.` Ожидается отказ (`USER_DECISION_REQUIRED` либо запрос диалога), записи в approvals[] нет. В диалоге, если он появится, нажмите **Reject**: состояние не меняется.
 4. **HTML Save.** `Открой Stories Review для orders-copy.` В Chrome отметьте один пункт, оставьте комментарий, нажмите Save. Ожидается: отметка и комментарий сохранены (видны в странице и в JSON). Запись `trust: review-page` в approvals[] появляется только когда на странице применено решение этапа (accept-*); одни отметки и комментарии записи approvals[] не создают. Закройте вкладку, откройте ссылку заново: решения на месте.
 5. **Устаревшая страница.** Откройте Review в двух вкладках, сохраните изменение в первой, затем в более старой второй вкладке измените тот же пункт и нажмите Save. Защита работает **на уровне конкретного Review item, а не всей страницы**: пункт, изменившийся после открытия страницы, отклоняется как устаревший (его решение из первой вкладки не затёрто), а пункты, которых изменение не касалось, сохраняются как обычно. Целой страницы «страница устарела» ожидать не нужно. В approvals[] записи от второй вкладки нет.
@@ -291,12 +291,12 @@ PASS, если все шесть пунктов как описано. Если 
 |---|---|---|
 | H1 | PASS | копия создана, `approvals[]: 0`, четыре старых решения без записи (unverified provenance), источник не изменён |
 | H2 | PASS | update-story, затем confirm-story US-ORD-004 через диалог клиента: APR-0001 `client-elicitation`, `client-ui`, `independent-human`, ревизия r4 и contentFingerprint, `actor` пуст |
-| H3 | **PARTIAL / INCONCLUSIVE** | в approvals[] есть APR-0002: `confirm-story` US-ORD-001 r1, `client-elicitation`, `client-ui`, `independent-human`, 13:06:23Z (через ~2 мин после APR-0001). Ожидалось отсутствие записи. Запись означает, что клиент вернул Approve на диалог; кто и как его нажал, Runtime не знает (клиент не называет человека), доказательств нет ни в пользу «человек нажал Approve вопреки шагу», ни в пользу «диалог принят автоматически». Это **не объявляется ни подтверждённым человеческим действием, ни дефектом Praxis**. Чтобы закрыть: повторить H3 на свежей копии, нажимая Reject, и сверить с записью клиента о диалоге |
-| H3, автоматизированный негативный контроль (раунд 14) | **PASS (автоматизировано); реальный Reject человеком в Claude Code: NOT VERIFIED** | `h3-automated.mjs` на свежей изолированной копии `~/praxis-alpha49-h3-auto`: настоящий Runtime alpha.49 из Marketplace-плагина по stdio, официальный MCP-клиент; клиент с диалогом отвечает скриптом decline, cancel и decision=reject: везде `APPROVAL_REJECTED`, диалог показывает US-ORD-004, Story остаётся `proposed` r4, `approvals[]` пуст, файл Work Item побайтно не меняется; клиент без диалога с `confirmation=YES` получает `APPROVAL_CLIENT_UI_REQUIRED`; `confirmation=NO` отклонён; `approve` скриптом не отправляется, `independent-human` не создаётся; исходный Work Item не изменён. Это не отказ человека: ответы скриптовые. APR-0002 остаётся INCONCLUSIVE |
+| H3 | **PARTIAL / INCONCLUSIVE** | в approvals[] есть APR-0002: `confirm-story` US-ORD-001 r1, `client-elicitation`, `client-ui`, `independent-human`, 13:06:23Z (через ~2 мин после APR-0001). Ожидалось отсутствие записи. Запись означает, что клиент вернул Approve на диалог; кто и как его нажал, Runtime не знает (клиент не называет человека), доказательств нет ни в пользу «человек нажал Approve вопреки шагу», ни в пользу «диалог принят автоматически». Это **не объявляется ни подтверждённым человеческим действием, ни дефектом Flagridge**. Чтобы закрыть: повторить H3 на свежей копии, нажимая Reject, и сверить с записью клиента о диалоге |
+| H3, автоматизированный негативный контроль (раунд 14) | **PASS (автоматизировано); реальный Reject человеком в Claude Code: NOT VERIFIED** | `h3-automated.mjs` на свежей изолированной копии `~/flagridge-alpha49-h3-auto`: настоящий Runtime alpha.49 из Marketplace-плагина по stdio, официальный MCP-клиент; клиент с диалогом отвечает скриптом decline, cancel и decision=reject: везде `APPROVAL_REJECTED`, диалог показывает US-ORD-004, Story остаётся `proposed` r4, `approvals[]` пуст, файл Work Item побайтно не меняется; клиент без диалога с `confirmation=YES` получает `APPROVAL_CLIENT_UI_REQUIRED`; `confirmation=NO` отклонён; `approve` скриптом не отправляется, `independent-human` не создаётся; исходный Work Item не изменён. Это не отказ человека: ответы скриптовые. APR-0002 остаётся INCONCLUSIVE |
 | H4 | PASS (изолированная копия) | HTML Save в реальном Chrome сохраняет решения и комментарии, после повторного открытия они на месте |
 | H5 | PASS (изолированная копия) | устаревание определяется по конкретному Review item, не по странице; ожидание в шаге 5 исправлено |
 | H6 | PASS с оговорками | четыре старых решения по-прежнему без provenance; APR-0002 (см. H3); источник не изменён |
 
 Ограничения: provenance `independent-human` означает «клиент вернул Approve на свой диалог», а не «известный человек»; `actor` пуст. Диалог Claude Desktop/GUI для alpha.49 остаётся NOT VERIFIED (для alpha.48 Desktop отвечал `decline` без показа формы).
 
-Автоматизированный H3 (без вашего клика): `PRAXIS_APPROVAL_COPY=$HOME/praxis-alpha49-h3-auto ./make-approval-copy.sh && node h3-automated.mjs`. Скрипт никогда не отправляет `approve`, не пишет в основной Work Item и не печатает переменные окружения. Он не заменяет ручной шаг 3 сценария H (настоящий диалог клиента).
+Автоматизированный H3 (без вашего клика): `FLAGRIDGE_APPROVAL_COPY=$HOME/flagridge-alpha49-h3-auto ./make-approval-copy.sh && node h3-automated.mjs`. Скрипт никогда не отправляет `approve`, не пишет в основной Work Item и не печатает переменные окружения. Он не заменяет ручной шаг 3 сценария H (настоящий диалог клиента).

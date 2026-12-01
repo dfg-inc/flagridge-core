@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Pack the Praxis Runtime Claude Desktop Extension (.mcpb).
+ * Pack the Flagridge Runtime Claude Desktop Extension (.mcpb).
  *
  *   node tools/scripts/pack-claude-extension.mjs --version 0.1.0-alpha.31
  */
@@ -17,13 +17,13 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { bundlePraxisMcp, bundlePraxisQuality } from "./mcp-bundle.mjs";
+import { bundleFlagridgeMcp, bundleFlagridgeQuality } from "./mcp-bundle.mjs";
 import {
   EXTENSION_CONTRACT,
   EXTENSION_FILE,
   distClaudeExtensionsDir,
   mcpbCliPath,
-  praxisRuntimeManifest,
+  flagridgeRuntimeManifest,
 } from "./claude-extensions-shared.mjs";
 
 const require = createRequire(import.meta.url);
@@ -54,13 +54,13 @@ export async function packClaudeExtension(version) {
   const staging = join(root, "dist", "claude-extension-staging", version);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(join(staging, "server"), { recursive: true });
-  const runtime = join(staging, "server", "praxis-mcp.cjs");
-  await bundlePraxisMcp(runtime, version);
+  const runtime = join(staging, "server", "flagridge-mcp.cjs");
+  await bundleFlagridgeMcp(runtime, version);
   chmodSync(runtime, 0o644);
-  const quality = join(staging, "server", "praxis-quality.cjs");
-  await bundlePraxisQuality(quality, version);
+  const quality = join(staging, "server", "flagridge-quality.cjs");
+  await bundleFlagridgeQuality(quality, version);
   chmodSync(quality, 0o644);
-  const manifest = praxisRuntimeManifest(version);
+  const manifest = flagridgeRuntimeManifest(version);
   writeFileSync(join(staging, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   const validate = spawnSync(process.execPath, [mcpbBin(), "validate", join(staging, "manifest.json")], {
     cwd: root,
@@ -92,7 +92,7 @@ export async function packClaudeExtension(version) {
   return { outDir, mcpbPath, report, staging };
 }
 
-export { praxisRuntimeManifest };
+export { flagridgeRuntimeManifest };
 
 const thisFile = fileURLToPath(import.meta.url);
 if (process.argv[1] && resolve(process.argv[1]) === thisFile) {

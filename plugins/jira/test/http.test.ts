@@ -4,7 +4,7 @@ import { parseJiraSuccessBody, readJiraResponseJson } from "../src/http.js";
 function parse(status: number, body: string, ct = "application/json") {
   return parseJiraSuccessBody({
     method: "PUT",
-    path: "/rest/api/3/issue/PRX-3/properties/praxis.artifactId",
+    path: "/rest/api/3/issue/PRX-3/properties/flagridge.artifactId",
     status,
     contentType: ct,
     bodyText: body,

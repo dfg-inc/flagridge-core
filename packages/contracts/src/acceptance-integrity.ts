@@ -5,13 +5,13 @@ import type { UserStory } from "./story.js";
 import type { WorkflowState } from "./workflow.js";
 
 /**
- * Acceptance integrity (R2): which of the acceptances a Work Item file claims Praxis can stand behind.
+ * Acceptance integrity (R2): which of the acceptances a Work Item file claims Flagridge can stand behind.
  *
- * A Work Item lives in the repository (.praxis/workflow/items/<id>.json). Its acceptance fields (a criterion's review
+ * A Work Item lives in the repository (.flagridge/workflow/items/<id>.json). Its acceptance fields (a criterion's review
  * status, a phase acceptance, a confirmed story or decision, an approved service, an agreed contract, a waiver, classic
  * mode) are plain JSON: whoever can write the repository can write "accepted". So the file is never the evidence. Every
- * acceptance Praxis records is ALSO appended to a decision ledger outside the repository (the Runtime's decision-ledger.ts:
- * ~/.praxis/ledger/<repository key>/<work item>.jsonl, from the OS account database, never from HOME or the repository),
+ * acceptance Flagridge records is ALSO appended to a decision ledger outside the repository (the Runtime's decision-ledger.ts:
+ * ~/.flagridge/ledger/<repository key>/<work item>.jsonl, from the OS account database, never from HOME or the repository),
  * written only by the Runtime's own write path after the client's approval dialog answered in that same call, and bound
  * to the subject's exact content (contentDigest) and to a random actionId that the file stores next to its claim.
  *
@@ -21,7 +21,7 @@ import type { WorkflowState } from "./workflow.js";
  *               computer, or written into the file
  *   invalid     the ledger contradicts the file: the content changed after acceptance, the latest decision for the
  *               subject is a reject/revoke/supersede, the record belongs to another subject (copied), or the id is not unique
- *   stale       accepted for an earlier revision that a later Praxis revision superseded (the existing staleness rules)
+ *   stale       accepted for an earlier revision that a later Flagridge revision superseded (the existing staleness rules)
  *   independently-verified  reserved; never produced. No approval authority exists in this release, so anything that would
  *               need it fails closed with INDEPENDENT_AUTHORITY_UNAVAILABLE.
  * Gates, readiness, verdicts, summaries and guidance read acceptance through the accessors below: only "accepted" counts.
@@ -29,10 +29,10 @@ import type { WorkflowState } from "./workflow.js";
  * Which tier this stops (BRIEF threat tiers):
  *   T-repo             cannot write the ledger (outside the repository; its location ignores repository settings and the
  *                      environment in a shipped bundle), so a forged or copied claim reads unverified or invalid.
- *   T-sandboxed-agent  can read the ledger but not write it (outside the workspace); a Praxis bundle it starts inside its
+ *   T-sandboxed-agent  can read the ledger but not write it (outside the workspace); a Flagridge bundle it starts inside its
  *                      sandbox cannot append to it either, so an acceptance it obtains from its own client fails closed.
  *   T-same-user        NOT stopped. A program with the user's OS privileges can append to the ledger (recomputing the hash
- *                      chain), or answer the client's dialog itself (R1). "accepted" therefore means "recorded by Praxis on
+ *                      chain), or answer the client's dialog itself (R1). "accepted" therefore means "recorded by Flagridge on
  *                      this computer after the client's dialog answered", never "a person decided".
  *
  * In-memory rule: a state WITHOUT the annotation is a trusted in-memory state. Only the Runtime's workflow store reads Work
@@ -59,7 +59,7 @@ export const INDEPENDENT_AUTHORITY_UNAVAILABLE = "INDEPENDENT_AUTHORITY_UNAVAILA
 
 /** What "accepted" means, in words a reader of status or inspect gets next to the counts. */
 export const ACCEPTANCE_INTEGRITY_NOTE =
-  "accepted = recorded by Praxis on this computer (in its decision ledger, outside the repository) after the MCP client's approval dialog answered for exactly this content. That is a client response, not proof that a person decided: a program running as the same OS user can answer the dialog or write the ledger. unverified = the work item file claims an acceptance that nothing on this computer backs (made before 0.1.0-alpha.49.3, on another clone or computer, or written into the file). invalid = the ledger contradicts the file (content changed after acceptance, a later rejection, revocation or revision, or a record copied from another subject). stale = accepted for an earlier revision. Only accepted counts for gates; re-accept the others through the normal review, where the content is shown. No acceptance is independently verified in this release.";
+  "accepted = recorded by Flagridge on this computer (in its decision ledger, outside the repository) after the MCP client's approval dialog answered for exactly this content. That is a client response, not proof that a person decided: a program running as the same OS user can answer the dialog or write the ledger. unverified = the work item file claims an acceptance that nothing on this computer backs (made before 0.1.0-alpha.49.3, on another clone or computer, or written into the file). invalid = the ledger contradicts the file (content changed after acceptance, a later rejection, revocation or revision, or a record copied from another subject). stale = accepted for an earlier revision. Only accepted counts for gates; re-accept the others through the normal review, where the content is shown. No acceptance is independently verified in this release.";
 
 // --- canonical content and digests ---------------------------------------------------------------------------------
 
@@ -303,7 +303,7 @@ export type LedgerApproval = {
   independentlyVerified: false;
 };
 
-/** One line of ~/.praxis/ledger/<repository key>/<work item>.jsonl. Written only by the Runtime (decision-ledger.ts). */
+/** One line of ~/.flagridge/ledger/<repository key>/<work item>.jsonl. Written only by the Runtime (decision-ledger.ts). */
 export type LedgerEntry = {
   v: 1;
   seq: number;
@@ -317,7 +317,7 @@ export type LedgerEntry = {
   /** Random, unique, never reused. The Work Item file stores it next to the acceptance it backs (acceptanceActions). */
   actionId: string;
   batchId: string;
-  /** The client's answer this decision rests on; null for a revision or revocation Praxis recorded without a decision. */
+  /** The client's answer this decision rests on; null for a revision or revocation Flagridge recorded without a decision. */
   approval: LedgerApproval | null;
   /** client-response: the client's approval dialog answered (never "independent": no approval authority exists). */
   assurance: "client-response" | "none";
@@ -381,7 +381,7 @@ function judge(
   if (subject.stale) return { status: "stale", reason: "it changed after it was accepted (a later revision): accept it again" };
   if (ledger.status === "corrupt") return { status: "invalid", reason: `the decision ledger cannot be trusted: ${ledger.reason}` };
   if (ledger.status === "unavailable") return { status: "unverified", reason: `the decision ledger could not be read: ${ledger.reason}` };
-  if (!actionId) return { status: "unverified", reason: "the file references no Praxis decision record (accepted before 0.1.0-alpha.49.3, or written into the file)" };
+  if (!actionId) return { status: "unverified", reason: "the file references no Flagridge decision record (accepted before 0.1.0-alpha.49.3, or written into the file)" };
   const found = byAction.get(actionId) ?? [];
   if (found.length === 0) return { status: "unverified", reason: "no decision record on this computer matches it (made on another clone or computer, or written into the file)" };
   if (found.length > 1) return { status: "invalid", reason: `decision record ${actionId} appears ${found.length} times in the ledger` };
@@ -391,16 +391,16 @@ function judge(
   if (entry.decision !== "accept") return { status: "invalid", reason: `decision record ${actionId} is a ${entry.decision}, not an acceptance` };
   const later = (bySubject.get(subject.key) ?? []).filter((e) => e.seq > entry.seq);
   if (entry.contentDigest !== subject.contentDigest) {
-    // a revision Praxis recorded for exactly the content the file now has is a legitimate progression; anything else was changed outside Praxis
+    // a revision Flagridge recorded for exactly the content the file now has is a legitimate progression; anything else was changed outside Flagridge
     if (later.some((e) => e.decision === "supersede" && e.contentDigest === subject.contentDigest)) return { status: "stale", reason: "it was accepted for an earlier revision: accept it again" };
-    return { status: "invalid", reason: "its content changed after it was accepted, outside Praxis" };
+    return { status: "invalid", reason: "its content changed after it was accepted, outside Flagridge" };
   }
   // The ledger is shared by every branch and worktree of the repository, so only a later decision of the person that took back
   // THIS content counts against it: a rejection of it, or a revocation recorded for an approved rewording, rejection or
   // withdrawal of it. A revision an agent made elsewhere (supersede) leaves other copies of the accepted content accepted.
   const takenBack = later.find((e) => (e.decision === "reject" || (e.decision === "revoke" && e.approval !== null)) && e.contentDigest === subject.contentDigest);
   if (takenBack) return { status: "invalid", reason: `a later decision on this computer, on any branch or worktree, took this content back (${takenBack.decision}, ${takenBack.at}): accept it again if it still applies` };
-  return { status: "accepted", reason: `recorded by Praxis on this computer at ${entry.at} after ${entry.approval?.decidedBy ?? "an approval"} answered (a client response; not proof a person decided)` };
+  return { status: "accepted", reason: `recorded by Flagridge on this computer at ${entry.at} after ${entry.approval?.decidedBy ?? "an approval"} answered (a client response; not proof a person decided)` };
 }
 
 /** Compares every claim of the file with the ledger. Pure: the Runtime reads the ledger and passes it in. */
@@ -496,7 +496,7 @@ export function enforcedMode(state: WorkflowState): WorkflowState["mode"] {
 }
 
 /**
- * The state as far as Praxis can stand behind it: every claim that is not "accepted" is taken back (a criterion is
+ * The state as far as Flagridge can stand behind it: every claim that is not "accepted" is taken back (a criterion is
  * undecided again, a story or decision unconfirmed, a service awaiting approval, a contract proposed, a waiver absent,
  * classic mode guided). For READING only (gates, readiness, verdicts, guidance, review pages): never written, so the
  * file's own claims stay as they are and stay visible.

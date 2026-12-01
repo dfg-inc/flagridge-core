@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the manual test lab OUTSIDE your normal Claude setup:
-#   ~/praxis-alpha49-lab/            everything lives here; delete the folder to remove it
+#   ~/flagridge-alpha49-lab/            everything lives here; delete the folder to remove it
 #     claude-config/                 a SEPARATE Claude Code profile (CLAUDE_CONFIG_DIR) - your normal ~/.claude and the published alpha.48 are not touched
 #     marketplace/                   a git clone of the local alpha.49 marketplace branch (read from your working copy, nothing is pushed)
 #     projects/orders-app/           one small project for the single-repository checks (git repository, a real frontend with styles)
@@ -8,9 +8,9 @@
 #     projects/multi/{orders-backend,orders-web,orders-mobile}/   three independent git repositories for the multi-repository check
 # Safe to run again: it never deletes anything; use ./reset-lab.sh to start over.
 set -euo pipefail
-LAB="${PRAXIS_LAB:-$HOME/praxis-alpha49-lab}"
-SRC="${PRAXIS_MARKETPLACE_SRC:-<praxis-split>/praxis-marketplace}"
-BRANCH="${PRAXIS_MARKETPLACE_BRANCH:-feature/ux-overhaul}"
+LAB="${FLAGRIDGE_LAB:-$HOME/flagridge-alpha49-lab}"
+SRC="${FLAGRIDGE_MARKETPLACE_SRC:-<flagridge-split>/flagridge-marketplace}"
+BRANCH="${FLAGRIDGE_MARKETPLACE_BRANCH:-feature/ux-overhaul}"
 mkdir -p "$LAB/claude-config" "$LAB/projects"
 
 # 1. the local marketplace (a clone of the branch; refreshed on every run)
@@ -24,16 +24,16 @@ echo "marketplace: $(git -C "$LAB/marketplace" log --oneline -1)"
 
 # 2. install into the SEPARATE profile only
 export CLAUDE_CONFIG_DIR="$LAB/claude-config"
-if ! claude plugin marketplace list 2>/dev/null | grep -q praxis; then
+if ! claude plugin marketplace list 2>/dev/null | grep -q flagridge; then
   claude plugin marketplace add "$LAB/marketplace"
 else
-  claude plugin marketplace update praxis >/dev/null 2>&1 || true
+  claude plugin marketplace update flagridge >/dev/null 2>&1 || true
 fi
 # The plugin versions in the manifests did not change between builds, so `plugin update` would keep the old copy in the lab's cache.
-# Reinstall inside the lab profile (only the plugin files; the login, your projects and their Praxis state are not touched).
-for p in praxis praxis-runtime praxis-ba praxis-architect praxis-developer praxis-quality; do claude plugin uninstall "$p@praxis" >/dev/null 2>&1 || true; done
-claude plugin install praxis@praxis >/dev/null 2>&1 || { echo "install failed in the lab profile"; exit 1; }
-echo "installed in the lab profile:"; claude plugin list 2>/dev/null | grep -E "praxis" || true
+# Reinstall inside the lab profile (only the plugin files; the login, your projects and their Flagridge state are not touched).
+for p in flagridge flagridge-runtime flagridge-ba flagridge-architect flagridge-developer flagridge-quality; do claude plugin uninstall "$p@flagridge" >/dev/null 2>&1 || true; done
+claude plugin install flagridge@flagridge >/dev/null 2>&1 || { echo "install failed in the lab profile"; exit 1; }
+echo "installed in the lab profile:"; claude plugin list 2>/dev/null | grep -E "flagridge" || true
 
 # 3. the small single-repository project (a real frontend with its own styles)
 P="$LAB/projects/orders-app"
@@ -67,7 +67,7 @@ export const Button = ({ children, ...props }) => <button className="btn" {...pr
 JSX
   cat > "$P/README.md" <<'MD'
 # Orders app (lab project)
-A tiny order list used to try Praxis alpha.49. Managers should be able to see, search, edit the status of and export orders.
+A tiny order list used to try Flagridge alpha.49. Managers should be able to see, search, edit the status of and export orders.
 MD
   git -C "$P" init -q && git -C "$P" add -A && git -C "$P" -c user.email=lab@example.test -c user.name=lab commit -qm "Orders app: read-only list"
 fi

@@ -5,7 +5,7 @@ import { applyWorkflowCommand, humanActRequest, parseWorkflowCommand, type Workf
 
 /**
  * Test-only: the approval a person would have given for this human act, as the Runtime would have built the request.
- * Works only under the test harness (PRAXIS_TEST_APPROVALS=1); production code never calls it.
+ * Works only under the test harness (FLAGRIDGE_TEST_APPROVALS=1); production code never calls it.
  */
 export function approvalFor(state: WorkflowState, command: WorkflowCommand | Record<string, unknown>): { userApproval: UserApproval } {
   const request = humanActRequest(state, command as WorkflowCommand);

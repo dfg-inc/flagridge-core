@@ -248,12 +248,12 @@ export const CustomViewSchema = z.object({
   height: z.number().int().min(80).max(2000).default(480),
   /**
    * Other mock collections the part receives in full (the element's own collection arrives narrowed by its filters and search).
-   * The part reads them in praxis.onData(data) or on the window event "praxis:data" (event.detail): data is
+   * The part reads them in flagridge.onData(data) or on the window event "flagridge:data" (event.detail): data is
    * { screen, query (the screen's parameters, tab defaults included), role, dataset, rows: { [collectionId]: rows } }.
-   * It is sent when the frame loads and again when the data or the search changes; praxis.mode is "preview", "inspect" or "review".
+   * It is sent when the frame loads and again when the data or the search changes; flagridge.mode is "preview", "inspect" or "review".
    */
   collections: z.array(z.string().min(1)).default([]),
-  /** What a reviewer can point at in Inspect and Review: elements marked data-praxis-part="id" in the markup. */
+  /** What a reviewer can point at in Inspect and Review: elements marked data-flagridge-part="id" in the markup. */
   parts: z
     .array(z.object({ id: z.string().regex(/^[A-Za-z][A-Za-z0-9._-]*$/), label: z.string().min(1), requirementIds: z.array(RequirementIdSchema).default([]), acIds: z.array(z.string()).default([]) }))
     .default([]),

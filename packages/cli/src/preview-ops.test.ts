@@ -6,13 +6,13 @@ import {
   createFixtureJiraProvider,
   createMockFetch,
   createMockJiraState,
-} from "@praxis/jira";
+} from "@flagridge/jira";
 import {
   architectPreviewOp,
   baPreviewOp,
   previewFingerprint,
 } from "./operations.js";
-import type { JiraConfig } from "@praxis/jira";
+import type { JiraConfig } from "@flagridge/jira";
 
 function cfg(): JiraConfig {
   return {
@@ -41,7 +41,7 @@ function seedRepo(repo: string, epicKey: string) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.md"), "# Counter Reset\n\nadd reset() to src/counter.js\n");
   writeFileSync(join(dir, "change-spec.json"), `${JSON.stringify({ id: "WP-20260914-002" }, null, 2)}\n`);
-  const proposalDir = join(repo, ".praxis-jira", "proposals");
+  const proposalDir = join(repo, ".flagridge-jira", "proposals");
   mkdirSync(proposalDir, { recursive: true });
   writeFileSync(
     join(proposalDir, `${epicKey}.json`),
@@ -96,20 +96,20 @@ describe("preview operations timeout and fingerprint", () => {
       summary: "[DUPLICATE — superseded by PRX-3] reset",
       issueType: "Story",
       parentKey: epic.key,
-      labels: ["praxis-duplicate"],
+      labels: ["flagridge-duplicate"],
     });
     const canon = await provider.createIssue({
       summary: "Counter library: add reset() to return the counter to zero",
       issueType: "Story",
       parentKey: epic.key,
     });
-    await provider.setIssueProperty(dup.key, "praxis.superseded", true);
-    await provider.setIssueProperty(dup.key, "praxis.supersededBy", canon.key);
-    const repo = mkdtempSync(join(tmpdir(), "praxis-cli-preview-"));
+    await provider.setIssueProperty(dup.key, "flagridge.superseded", true);
+    await provider.setIssueProperty(dup.key, "flagridge.supersededBy", canon.key);
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-cli-preview-"));
     seedRepo(repo, epic.key);
-    await provider.setIssueProperty(canon.key, "praxis.artifactId", `ba:${epic.key}:E2-FR1`);
-    await provider.setIssueProperty(canon.key, "praxis.managed", true);
-    await provider.setIssueProperty(epic.key, "praxis.baHandoff", {
+    await provider.setIssueProperty(canon.key, "flagridge.artifactId", `ba:${epic.key}:E2-FR1`);
+    await provider.setIssueProperty(canon.key, "flagridge.managed", true);
+    await provider.setIssueProperty(epic.key, "flagridge.baHandoff", {
       contract: "jira.ba.architect.handoff",
       version: "1.0.0",
       epicKey: epic.key,
@@ -159,7 +159,7 @@ describe("preview operations timeout and fingerprint", () => {
       fetchImpl: hung,
       timeoutMs: 50,
     });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-cli-timeout-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-cli-timeout-"));
     writeFileSync(join(repo, ".project"), "stack: [node]\n");
     await expect(
       baPreviewOp({

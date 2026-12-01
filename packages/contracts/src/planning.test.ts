@@ -451,7 +451,7 @@ describe("phases, gates and returning to an earlier stage", () => {
     expect(nextStep(s)).toEqual(nextStep(s));
     expect(nextStep(s).phase).toBe("request");
     const review = ok(s, { action: "advance-phase", to: "requirements_review" });
-    expect(nextStep(review)).toMatchObject({ action: "review-requirements", userDecision: true, tools: expect.arrayContaining(["praxis_review_render"]) });
+    expect(nextStep(review)).toMatchObject({ action: "review-requirements", userDecision: true, tools: expect.arrayContaining(["flagridge_review_render"]) });
     expect(nextStep(accepted(review))).toMatchObject({ action: "advance-to-prototype" });
   });
 

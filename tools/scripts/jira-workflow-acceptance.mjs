@@ -26,8 +26,8 @@ function run(cmd) {
   return r;
 }
 
-run("npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira");
-run("npm test -w @praxis/jira");
+run("npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira");
+run("npm test -w @flagridge/jira");
 run("make -n verify");
 run("make help");
 
@@ -35,13 +35,13 @@ const dest = localPackagesDir(root, version);
 const missing = expectedTarballNames(version).filter((n) => !existsSync(join(dest, n)));
 if (missing.length) packReleaseLocal(root, version);
 
-const consumer = mkdtempSync(join(tmpdir(), "praxis-jira-ext-"));
+const consumer = mkdtempSync(join(tmpdir(), "flagridge-jira-ext-"));
 installTest({ root, version, testRepo: consumer });
 
 const packDir = join(root, "dist", "jira-workflow-accept");
 mkdirSync(packDir, { recursive: true });
-run(`npm pack -w @praxis/jira --pack-destination ${JSON.stringify(packDir)}`);
-run(`npm pack -w @praxis/quality --pack-destination ${JSON.stringify(packDir)}`);
+run(`npm pack -w @flagridge/jira --pack-destination ${JSON.stringify(packDir)}`);
+run(`npm pack -w @flagridge/quality --pack-destination ${JSON.stringify(packDir)}`);
 const tgz = readdirSync(packDir).filter((f) => f.endsWith(".tgz"));
 if (tgz.length < 2) fail(`expected packed jira+quality tgz in ${packDir}`);
 

@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { ApprovalError, hasMutationLease, type ApprovalOperation } from "@praxis/contracts";
+import { ApprovalError, hasMutationLease, type ApprovalOperation } from "@flagridge/contracts";
 
 export { hasMutationLease };
 
@@ -29,7 +29,7 @@ export function jiraMutation(
     repo: root,
     operation: spec.operation,
     provider: "jira",
-    instanceId: process.env.PRAXIS_JIRA_BASE_URL,
+    instanceId: process.env.FLAGRIDGE_JIRA_BASE_URL,
     workItemId: spec.workItemId,
     repository: root,
     action: spec.action,
@@ -38,13 +38,13 @@ export function jiraMutation(
 }
 
 /**
- * A Jira write runs only inside an approved action (the user's approval opens the lease in the Praxis apply tool).
+ * A Jira write runs only inside an approved action (the user's approval opens the lease in the Flagridge apply tool).
  * Called any other way it refuses before anything is sent.
  */
 export function authorizeJira<T>(request: JiraMutationRequest, write: () => T): T {
   if (hasMutationLease()) return write();
   throw new ApprovalError(
     "APPROVAL_REQUIRED",
-    `${request.action} changes Jira and needs the user's approval: run it through its Praxis apply tool (preview, then approve). Nothing was sent.`,
+    `${request.action} changes Jira and needs the user's approval: run it through its Flagridge apply tool (preview, then approve). Nothing was sent.`,
   );
 }

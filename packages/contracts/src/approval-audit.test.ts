@@ -18,7 +18,7 @@ function withStory(s: WorkflowState): WorkflowState {
 
 describe("S11: a decision that needed a person is recorded with its channel and content", () => {
   it("confirm-story writes who/what/which revision and content/when/through which channel and what that channel proves", () => {
-    process.env.PRAXIS_TEST_APPROVALS = "1";
+    process.env.FLAGRIDGE_TEST_APPROVALS = "1";
     const s = withStory(base());
     const story = s.stories[0]!;
     const command = { action: "confirm-story", id: story.id, revision: story.revision, contentFingerprint: storyContentFingerprint(story) };
@@ -86,9 +86,9 @@ describe("S13: the revision and fingerprint come from a read, not from a failed 
   it("a wrong revision or fingerprint is refused when the act is previewed, and the message points at the read", () => {
     const s = applyWorkflowCommand(base(), { action: "record-decision", id: "DEC-1", statement: "One service", rationale: "simple" }, { now: NOW }).state;
     const d = s.decisions[0]!;
-    expect(() => humanActRequest(s, { action: "confirm-decision", id: "DEC-1", revision: d.revision, contentFingerprint: `sha256:${"0".repeat(64)}` })).toThrow(/praxis_workflow_inspect \(view decisions\)/);
+    expect(() => humanActRequest(s, { action: "confirm-decision", id: "DEC-1", revision: d.revision, contentFingerprint: `sha256:${"0".repeat(64)}` })).toThrow(/flagridge_workflow_inspect \(view decisions\)/);
     expect(() => humanActRequest(s, { action: "confirm-decision", id: "DEC-1", revision: d.revision + 1, contentFingerprint: `sha256:${"0".repeat(64)}` })).toThrow(/DECISION_REVISION|revision/);
     const story = withStory(base()).stories[0]!;
-    expect(() => humanActRequest(withStory(base()), { action: "confirm-story", id: story.id, revision: story.revision, contentFingerprint: `sha256:${"0".repeat(64)}` })).toThrow(/praxis_workflow_inspect \(view stories\)/);
+    expect(() => humanActRequest(withStory(base()), { action: "confirm-story", id: story.id, revision: story.revision, contentFingerprint: `sha256:${"0".repeat(64)}` })).toThrow(/flagridge_workflow_inspect \(view stories\)/);
   });
 });

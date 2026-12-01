@@ -1,4 +1,4 @@
-import { assertCredentialSource, CredentialSourceError, requireMutationLease } from "@praxis/contracts";
+import { assertCredentialSource, CredentialSourceError, requireMutationLease } from "@flagridge/contracts";
 import { VCS_CODES, VcsError } from "./errors.js";
 import { tokenConfigured } from "./redact.js";
 import type { CiStatus, MergeRequestInfo, RemoteRepositoryInfo, VcsProvider } from "./provider.js";
@@ -20,16 +20,16 @@ export function gitlabCredentialSource(): void {
 
 export function loadGitlabConfig(env: NodeJS.ProcessEnv = process.env): GitlabConfig {
   gitlabCredentialSource();
-  const token = env.PRAXIS_GITLAB_TOKEN?.trim() ?? "";
+  const token = env.FLAGRIDGE_GITLAB_TOKEN?.trim() ?? "";
   if (!tokenConfigured(token)) {
     throw new VcsError(
       VCS_CODES.GITLAB_TOKEN_UNAVAILABLE,
-      "GITLAB_TOKEN_UNAVAILABLE: configure gitlab_token in Praxis Runtime settings or PRAXIS_GITLAB_TOKEN for CLI/CI. Do not paste the token into chat. This is a GitLab PAT, not OAuth.",
+      "GITLAB_TOKEN_UNAVAILABLE: configure gitlab_token in Flagridge Runtime settings or FLAGRIDGE_GITLAB_TOKEN for CLI/CI. Do not paste the token into chat. This is a GitLab PAT, not OAuth.",
     );
   }
   return {
     token,
-    baseUrl: (env.PRAXIS_GITLAB_BASE_URL?.trim() || "https://gitlab.com").replace(/\/$/, ""),
+    baseUrl: (env.FLAGRIDGE_GITLAB_BASE_URL?.trim() || "https://gitlab.com").replace(/\/$/, ""),
   };
 }
 
@@ -38,8 +38,8 @@ export function gitlabTokenFlags(env: NodeJS.ProcessEnv = process.env): {
   baseUrlConfigured: boolean;
 } {
   return {
-    tokenConfigured: tokenConfigured(env.PRAXIS_GITLAB_TOKEN),
-    baseUrlConfigured: Boolean(env.PRAXIS_GITLAB_BASE_URL?.trim()),
+    tokenConfigured: tokenConfigured(env.FLAGRIDGE_GITLAB_TOKEN),
+    baseUrlConfigured: Boolean(env.FLAGRIDGE_GITLAB_BASE_URL?.trim()),
   };
 }
 
@@ -55,8 +55,8 @@ export function createGitlabProvider(opts?: {
     opts?.config ??
     (opts?.fetchImpl
       ? {
-          token: opts.env?.PRAXIS_GITLAB_TOKEN?.trim() || "fetch-impl",
-          baseUrl: (opts.env?.PRAXIS_GITLAB_BASE_URL?.trim() || "https://gitlab.com").replace(/\/$/, ""),
+          token: opts.env?.FLAGRIDGE_GITLAB_TOKEN?.trim() || "fetch-impl",
+          baseUrl: (opts.env?.FLAGRIDGE_GITLAB_BASE_URL?.trim() || "https://gitlab.com").replace(/\/$/, ""),
         }
       : loadGitlabConfig(opts?.env));
   const fetchImpl = opts?.fetchImpl ?? fetch;

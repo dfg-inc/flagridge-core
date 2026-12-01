@@ -1,11 +1,11 @@
 {
-  "contract": "praxis.workflow.state",
+  "contract": "flagridge.workflow.state",
   "version": "1.0.0",
   "workflowId": "WF-WI-SECURE-GIT-AUTHORIZATION-001",
-  "projectId": "praxis-core",
+  "projectId": "flagridge-core",
   "workItem": {
     "id": "WI-SECURE-GIT-AUTHORIZATION-001",
-    "projectId": "praxis-core",
+    "projectId": "flagridge-core",
     "title": "Secure Git authorization through the packaged MCPB",
     "source": "local",
     "status": "in_progress",
@@ -107,7 +107,7 @@
         {
           "id": "REQ-GIT-003-AC-03",
           "requirementId": "REQ-GIT-003",
-          "statement": "praxis_doctor reports where the active MCP tools come from: bundle path, fingerprint, tool count and tool-name digest, so Chat and Code can be compared.",
+          "statement": "flagridge_doctor reports where the active MCP tools come from: bundle path, fingerprint, tool count and tool-name digest, so Chat and Code can be compared.",
           "revision": 1
         }
       ],
@@ -120,7 +120,7 @@
       "id": "git-authorization",
       "name": "Broker-inbox Git authorization",
       "kind": "module",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "localPath": "packages/contracts",
       "responsibilities": [
         "Per-request plan and token binding for commit, push, merge request",
@@ -138,7 +138,7 @@
   ],
   "handoffs": [
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-SECURE-GIT-AUTHORIZATION-001",
       "workItemId": "WI-SECURE-GIT-AUTHORIZATION-001",
@@ -188,7 +188,7 @@
       "fingerprint": "sha256:1865e80638a1898498b42ab0f65a19bd55386b7768334e5009fdbdc5f5910472"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-SECURE-GIT-AUTHORIZATION-001",
       "workItemId": "WI-SECURE-GIT-AUTHORIZATION-001",
@@ -246,7 +246,7 @@
         "core/contracts: broker-inbox.ts and git-authorization.ts",
         "core/cli: guardWrite uses them in secure mode for Git operations",
         "runtime: packaged-MCPB acceptance with a real broker process, plus negative and multi-approval tests",
-        "praxis_doctor: tool-origin report",
+        "flagridge_doctor: tool-origin report",
         "security review of tools/scripts/test-broker.mjs"
       ],
       "readiness": "ready",
@@ -255,7 +255,7 @@
       "fingerprint": "sha256:94466a75a341944fcc471747fea892a48cfd42dbffbe0d2afc276a93e4c57ef3"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-SECURE-GIT-AUTHORIZATION-001",
       "workItemId": "WI-SECURE-GIT-AUTHORIZATION-001",
@@ -333,7 +333,7 @@
       "fingerprint": "sha256:881bd5107b9c9e05618d5c4df3c81c1d53891d6858486214a8a7270f805c5e4b"
     },
     {
-      "contract": "praxis.role.handoff",
+      "contract": "flagridge.role.handoff",
       "version": "1.0.0",
       "workflowId": "WF-WI-SECURE-GIT-AUTHORIZATION-001",
       "workItemId": "WI-SECURE-GIT-AUTHORIZATION-001",
@@ -685,7 +685,7 @@
       "scenarioId": "GIT-001-AC01-r2",
       "kind": "contract",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -700,7 +700,7 @@
       "scenarioId": "GIT-001-AC02-r2",
       "kind": "contract",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -715,7 +715,7 @@
       "scenarioId": "GIT-001-AC03-r2",
       "kind": "security",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -731,7 +731,7 @@
       "scenarioId": "GIT-001-AC04-r2",
       "kind": "negative",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -746,7 +746,7 @@
       "scenarioId": "GIT-002-AC01-r2",
       "kind": "negative",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -761,7 +761,7 @@
       "scenarioId": "GIT-002-AC02-r2",
       "kind": "negative",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -776,7 +776,7 @@
       "scenarioId": "GIT-002-AC03-r2",
       "kind": "contract",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -791,7 +791,7 @@
       "scenarioId": "GIT-002-AC04-r2",
       "kind": "negative",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -806,7 +806,7 @@
       "scenarioId": "GIT-002-AC05-r2",
       "kind": "contract",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -821,7 +821,7 @@
       "scenarioId": "GIT-003-AC01-r2",
       "kind": "security",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -836,7 +836,7 @@
       "scenarioId": "GIT-003-AC02-r2",
       "kind": "negative",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
@@ -851,12 +851,12 @@
       "scenarioId": "GIT-003-AC03-r2",
       "kind": "contract",
       "serviceId": "git-authorization",
-      "repository": "praxis-core",
+      "repository": "flagridge-core",
       "implementationPath": "",
       "testRef": "",
       "evidence": [
         "report:tool-origins: six local origins offer the same 52 tools (digest d744e798...); doctor reports build.tools and build.kind",
-        "cause of the Chat/Code difference: tool registry snapshot taken at session start; Desktop has one Praxis server",
+        "cause of the Chat/Code difference: tool registry snapshot taken at session start; Desktop has one Flagridge server",
         "risk: the installed Desktop (bundle 54b0a3ad) does not yet have the new build; a live comparison after installing it was not possible from this session"
       ],
       "status": "PASS_WITH_RISKS",

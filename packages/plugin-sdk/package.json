@@ -1,5 +1,5 @@
 {
-  "name": "@praxis/plugin-sdk",
+  "name": "@flagridge/plugin-sdk",
   "version": "0.1.0-alpha.49.3",
   "license": "Apache-2.0",
   "private": true,
@@ -7,7 +7,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "praxis-check-version": "./bin/check-version.mjs"
+    "flagridge-check-version": "./bin/check-version.mjs"
   },
   "exports": {
     ".": {
@@ -21,8 +21,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@praxis/knowledge": "*",
-    "@praxis/project-config": "*"
+    "@flagridge/knowledge": "*",
+    "@flagridge/project-config": "*"
   },
   "files": [
     "dist",

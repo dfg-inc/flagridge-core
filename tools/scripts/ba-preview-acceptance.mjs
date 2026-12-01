@@ -13,19 +13,19 @@ function fail(msg) {
   process.exit(1);
 }
 
-const built = spawnSync("npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira -w @praxis/cli", {
+const built = spawnSync("npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira -w @flagridge/cli", {
   cwd: root,
   shell: true,
   encoding: "utf8",
 });
 if ((built.status ?? 1) !== 0) fail(`build failed\n${built.stderr || built.stdout}`);
 
-const { baPreviewOp } = await import("@praxis/cli/operations");
+const { baPreviewOp } = await import("@flagridge/cli/operations");
 const { createCanonicalMock, seedCanonicalJira, writeCanonicalRepo } = await import("./preview-fixture.mjs");
 
 const { fetchImpl } = createCanonicalMock();
 const seeded = await seedCanonicalJira(fetchImpl);
-const repo = mkdtempSync(join(tmpdir(), "praxis-accept-ba-preview-"));
+const repo = mkdtempSync(join(tmpdir(), "flagridge-accept-ba-preview-"));
 writeCanonicalRepo(repo);
 
 const started = Date.now();

@@ -1,9 +1,9 @@
 {
-  "name": "@praxis/jira",
+  "name": "@flagridge/jira",
   "version": "0.1.0-alpha.49.3",
   "private": true,
   "type": "module",
-  "description": "Praxis Jira Cloud and Data Center orchestration (company infra)",
+  "description": "Flagridge Jira Cloud and Data Center orchestration (company infra)",
   "license": "Apache-2.0",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,7 +25,7 @@
     "jira-workflow": "node ./tools/jira-workflow.mjs"
   },
   "dependencies": {
-    "@praxis/contracts": "*"
+    "@flagridge/contracts": "*"
   },
   "files": [
     "dist",

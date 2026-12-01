@@ -1,4 +1,4 @@
-import type { PraxisRichTextDocument } from "@praxis/contracts";
+import type { FlagridgeRichTextDocument } from "@flagridge/contracts";
 import type { JiraConfig } from "./config.js";
 
 export type JiraUser = {
@@ -66,20 +66,20 @@ export type CreateIssueInput = {
   fields?: Record<string, unknown>;
 };
 
-export const PRAXIS_ISSUE_PROPERTIES = [
-  "praxis.managed",
-  "praxis.artifactId",
-  "praxis.role",
-  "praxis.sourceEpic",
-  "praxis.superseded",
-  "praxis.supersededBy",
-  "praxis.state",
-  "praxis.workPackage",
-  "praxis.architectCommentId",
-  "praxis.claim",
-  "praxis.requirementIds",
-  "praxis.contentFingerprint",
-  "praxis.baHandoff",
+export const FLAGRIDGE_ISSUE_PROPERTIES = [
+  "flagridge.managed",
+  "flagridge.artifactId",
+  "flagridge.role",
+  "flagridge.sourceEpic",
+  "flagridge.superseded",
+  "flagridge.supersededBy",
+  "flagridge.state",
+  "flagridge.workPackage",
+  "flagridge.architectCommentId",
+  "flagridge.claim",
+  "flagridge.requirementIds",
+  "flagridge.contentFingerprint",
+  "flagridge.baHandoff",
 ] as const;
 
 export interface JiraProvider {
@@ -141,9 +141,9 @@ export interface JiraProvider {
   setIssueProperty(key: string, propertyKey: string, value: unknown): Promise<void>;
   getIssueProperty<T = unknown>(key: string, propertyKey: string): Promise<T | undefined>;
   listIssueProperties(key: string): Promise<string[]>;
-  writePraxisState(key: string, state: unknown): Promise<void>;
-  readPraxisState<T = unknown>(key: string): Promise<T | undefined>;
+  writeFlagridgeState(key: string, state: unknown): Promise<void>;
+  readFlagridgeState<T = unknown>(key: string): Promise<T | undefined>;
   writeArchitectureMetadata(key: string, value: unknown): Promise<void>;
   readArchitectureMetadata<T = unknown>(key: string): Promise<T | undefined>;
-  renderDescription(doc: PraxisRichTextDocument): unknown;
+  renderDescription(doc: FlagridgeRichTextDocument): unknown;
 }

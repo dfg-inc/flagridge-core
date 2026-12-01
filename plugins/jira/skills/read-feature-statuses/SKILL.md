@@ -19,9 +19,9 @@ Also referred to as the **read-statuses** capability for the feature subgraph.
 
 | Env | Required |
 |-----|----------|
-| `PRAXIS_JIRA_BASE_URL` | yes |
-| `PRAXIS_JIRA_TOKEN` | yes |
-| `PRAXIS_JIRA_PROJECT_KEY` | yes (client config; not required on this GET path beyond auth) |
+| `FLAGRIDGE_JIRA_BASE_URL` | yes |
+| `FLAGRIDGE_JIRA_TOKEN` | yes |
+| `FLAGRIDGE_JIRA_PROJECT_KEY` | yes (client config; not required on this GET path beyond auth) |
 
 ## REST assumptions
 

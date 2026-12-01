@@ -12,7 +12,7 @@ import {
   beginConsumption,
   completeConsumption,
   inspectMutation,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 
 const argv = process.argv.slice(2);
 const cmd = argv[0];
@@ -29,7 +29,7 @@ function requireStoredApproval(repo, action, operation, workItemId) {
       repo: root,
       operation,
       provider: "jira",
-      instanceId: process.env.PRAXIS_JIRA_BASE_URL,
+      instanceId: process.env.FLAGRIDGE_JIRA_BASE_URL,
       workItemId,
       repository: root,
       previewFingerprint: flag("--fingerprint"),
@@ -58,10 +58,10 @@ function formatIssue(issue) {
     `    issueType: ${issue.issueType}`,
     `    semanticType: ${issue.semanticType ?? ""}`,
     `    parent: ${issue.parentKey ?? ""}`,
-    `    managed: ${p["praxis.managed"] ?? ""}`,
-    `    artifactId: ${p["praxis.artifactId"] ?? ""}`,
-    `    superseded: ${Boolean(p["praxis.superseded"] || p["praxis.supersededBy"])}`,
-    `    supersededBy: ${p["praxis.supersededBy"] ?? ""}`,
+    `    managed: ${p["flagridge.managed"] ?? ""}`,
+    `    artifactId: ${p["flagridge.artifactId"] ?? ""}`,
+    `    superseded: ${Boolean(p["flagridge.superseded"] || p["flagridge.supersededBy"])}`,
+    `    supersededBy: ${p["flagridge.supersededBy"] ?? ""}`,
   ].join("\n");
 }
 
@@ -147,7 +147,7 @@ if (cmd === "ba-preview") {
 if (cmd === "ba-apply") {
   const epic = flag("--epic");
   const repo = flag("--repo") ?? ".";
-  const gate = requireStoredApproval(repo, "praxis_ba_apply", "external_record_update", epic);
+  const gate = requireStoredApproval(repo, "flagridge_ba_apply", "external_record_update", epic);
   if (gate.kind === "replay") {
     console.log(JSON.stringify({ ok: true, replayed: true }, null, 2));
     process.exit(0);
@@ -160,9 +160,9 @@ if (cmd === "ba-apply") {
       repo,
       dryRun: false,
     });
-    completeConsumption(gate.root, gate.planId, gate.key, "praxis_ba_apply", { ok: ba.ok });
+    completeConsumption(gate.root, gate.planId, gate.key, "flagridge_ba_apply", { ok: ba.ok });
   } catch (error) {
-    abortConsumption(gate.root, gate.planId, gate.key, "praxis_ba_apply");
+    abortConsumption(gate.root, gate.planId, gate.key, "flagridge_ba_apply");
     throw error;
   }
   console.log(ba.planText);
@@ -193,7 +193,7 @@ if (cmd === "architect-preview") {
 if (cmd === "architect-apply") {
   const epic = flag("--epic");
   const repo = flag("--repo") ?? ".";
-  const gate = requireStoredApproval(repo, "praxis_architect_apply", "external_record_update", epic);
+  const gate = requireStoredApproval(repo, "flagridge_architect_apply", "external_record_update", epic);
   if (gate.kind === "replay") {
     console.log(JSON.stringify({ ok: true, replayed: true, dryRun: false }, null, 2));
     process.exit(0);
@@ -206,9 +206,9 @@ if (cmd === "architect-apply") {
       repo,
       dryRun: false,
     });
-    completeConsumption(gate.root, gate.planId, gate.key, "praxis_architect_apply", { ok: arch.ok !== false });
+    completeConsumption(gate.root, gate.planId, gate.key, "flagridge_architect_apply", { ok: arch.ok !== false });
   } catch (error) {
-    abortConsumption(gate.root, gate.planId, gate.key, "praxis_architect_apply");
+    abortConsumption(gate.root, gate.planId, gate.key, "flagridge_architect_apply");
     throw error;
   }
   if (arch.planText) console.log(arch.planText);

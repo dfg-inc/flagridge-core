@@ -1,5 +1,5 @@
 /**
- * Pure diagnostics for praxis_doctor: which providers are usable, how approvals are
+ * Pure diagnostics for flagridge_doctor: which providers are usable, how approvals are
  * obtained, and what the operator should do next. No I/O, no secret values: only flags and key names.
  */
 
@@ -7,7 +7,7 @@
 export type DotenvRefusalReason = "not-allowed" | "bad-value-shape" | "trust";
 export type DotenvRefusal = { key: string; reason: DotenvRefusalReason };
 
-const DOTENV_TRUST_KEY = /^(PRAXIS_(APPROVAL|TEST|FIXTURE|ALLOW)_|PRAXIS_QA_ALLOW|PRAXIS_STATE_HOME$|PRAXIS_SKIP_DOTENV$)/;
+const DOTENV_TRUST_KEY = /^(FLAGRIDGE_(APPROVAL|TEST|FIXTURE|ALLOW)_|FLAGRIDGE_QA_ALLOW|FLAGRIDGE_STATE_HOME$|FLAGRIDGE_SKIP_DOTENV$)/;
 
 /** Classify a refused key by name only. `valueRefused` means the key is allowlisted but its value had the wrong shape. */
 export function classifyDotenvRefusal(key: string, valueRefused: boolean): DotenvRefusalReason {
@@ -42,18 +42,18 @@ export type ApprovalReport = {
   /** Always false: a dialog answer is never verified identity, and no independent approval authority exists. */
   personVerified: false;
   independentlyVerified: false;
-  /** Set when Praxis's security state would be inside the repository: then it is neither read nor written, and protected actions are refused. */
+  /** Set when Flagridge's security state would be inside the repository: then it is neither read nor written, and protected actions are refused. */
   stateInsideRepository?: string;
 };
 
-/** The credential variables this server inherited, by name only, and what that means (praxis_doctor credentialExposure). */
+/** The credential variables this server inherited, by name only, and what that means (flagridge_doctor credentialExposure). */
 export type CredentialExposureReport = {
   inheritedCredentialVariables: string[];
   note: string;
   jira: { credentialInInheritedEnvironment: boolean; independentlyApproved: false; reason: string };
 };
 
-import { approvalModeReport, decisionLogPath, securityStateInsideRepository } from "@praxis/contracts";
+import { approvalModeReport, decisionLogPath, securityStateInsideRepository } from "@flagridge/contracts";
 
 const present = (value: string | undefined): boolean => Boolean(value && value.trim());
 
@@ -83,14 +83,14 @@ export function providerDiagnostics(
   githubApiUrl: { configured: boolean; valid: boolean; issue?: string },
 ): { jira: ProviderReport; github: ProviderReport; gitlab: ProviderReport } {
   const jiraFields: Array<[string, string | undefined]> = [
-    ["jira_base_url", env.PRAXIS_JIRA_BASE_URL],
-    ["jira_email", env.PRAXIS_JIRA_EMAIL],
-    ["jira_project_key", env.PRAXIS_JIRA_PROJECT_KEY],
-    ["jira_token", env.PRAXIS_JIRA_TOKEN],
+    ["jira_base_url", env.FLAGRIDGE_JIRA_BASE_URL],
+    ["jira_email", env.FLAGRIDGE_JIRA_EMAIL],
+    ["jira_project_key", env.FLAGRIDGE_JIRA_PROJECT_KEY],
+    ["jira_token", env.FLAGRIDGE_JIRA_TOKEN],
   ];
   const jiraMissing = jiraFields.filter(([, value]) => !present(value)).map(([key]) => key);
   const jiraInvalid: ProviderReport["invalid"] = [];
-  const jiraUrl = checkHttpUrl(env.PRAXIS_JIRA_BASE_URL);
+  const jiraUrl = checkHttpUrl(env.FLAGRIDGE_JIRA_BASE_URL);
   if (!jiraUrl.ok) jiraInvalid.push({ setting: "jira_base_url", issue: jiraUrl.issue });
   const jira: ProviderReport = {
     state: state(jiraMissing, jiraInvalid, jiraFields.some(([, value]) => present(value))),
@@ -102,7 +102,7 @@ export function providerDiagnostics(
   const githubMissing: string[] = [];
   const githubInvalid: ProviderReport["invalid"] = [];
   if (!githubApiUrl.valid) githubInvalid.push({ setting: "github_api_url", issue: githubApiUrl.issue ?? "invalid" });
-  const githubToken = present(env.PRAXIS_GITHUB_TOKEN);
+  const githubToken = present(env.FLAGRIDGE_GITHUB_TOKEN);
   if (githubApiUrl.configured && !githubToken) githubMissing.push("github_token");
   const github: ProviderReport = {
     state: state(githubMissing, githubInvalid, githubToken || githubApiUrl.configured),
@@ -113,12 +113,12 @@ export function providerDiagnostics(
 
   const gitlabMissing: string[] = [];
   const gitlabInvalid: ProviderReport["invalid"] = [];
-  const gitlabUrl = checkHttpUrl(env.PRAXIS_GITLAB_BASE_URL);
+  const gitlabUrl = checkHttpUrl(env.FLAGRIDGE_GITLAB_BASE_URL);
   if (!gitlabUrl.ok) gitlabInvalid.push({ setting: "gitlab_base_url", issue: gitlabUrl.issue });
-  const gitlabToken = present(env.PRAXIS_GITLAB_TOKEN);
-  if (present(env.PRAXIS_GITLAB_BASE_URL) && !gitlabToken) gitlabMissing.push("gitlab_token");
+  const gitlabToken = present(env.FLAGRIDGE_GITLAB_TOKEN);
+  if (present(env.FLAGRIDGE_GITLAB_BASE_URL) && !gitlabToken) gitlabMissing.push("gitlab_token");
   const gitlab: ProviderReport = {
-    state: state(gitlabMissing, gitlabInvalid, gitlabToken || present(env.PRAXIS_GITLAB_BASE_URL)),
+    state: state(gitlabMissing, gitlabInvalid, gitlabToken || present(env.FLAGRIDGE_GITLAB_BASE_URL)),
     required: false,
     missing: gitlabMissing,
     invalid: gitlabInvalid,
@@ -128,7 +128,7 @@ export function providerDiagnostics(
 
 export function approvalDiagnostics(_env: NodeJS.ProcessEnv, repo?: string): ApprovalReport {
   const report = approvalModeReport();
-  let decisionLog = "<account home>/.praxis/decisions/<repository key>.jsonl";
+  let decisionLog = "<account home>/.flagridge/decisions/<repository key>.jsonl";
   let inside: string | undefined;
   try {
     if (repo) {
@@ -142,22 +142,22 @@ export function approvalDiagnostics(_env: NodeJS.ProcessEnv, repo?: string): App
 }
 
 /**
- * Names only: never a value, a length or a prefix. Redaction keeps these values out of Praxis's own output; it cannot take
+ * Names only: never a value, a length or a prefix. Redaction keeps these values out of Flagridge's own output; it cannot take
  * them out of an environment that was already inherited, and everything started the same way has them.
  */
 export function credentialExposure(names: string[]): CredentialExposureReport {
-  const jira = names.includes("PRAXIS_JIRA_TOKEN");
+  const jira = names.includes("FLAGRIDGE_JIRA_TOKEN");
   return {
     inheritedCredentialVariables: [...names].sort(),
     note: names.length
-      ? `This server inherited ${[...names].sort().join(", ")} from the process that started it. Any process started the same way, an agent's shell included, can read these variables; Praxis cannot remove them from an environment that was already inherited. What Praxis does: it replaces their values with [REDACTED:<NAME>] in everything it outputs, and it does not hand them to the repository code it starts (tests, quality checks, git hooks), so they are not in that code's own environment or in what it logs from it. That is hygiene, not a boundary: any program running as you, repository code Praxis starts included, can read this server's own environment (ps -E on macOS, /proc/<pid>/environ on Linux), and that includes a token the Claude Desktop extension settings gave only to this server. In a terminal client the token usually also comes from the shell that started everything.`
+      ? `This server inherited ${[...names].sort().join(", ")} from the process that started it. Any process started the same way, an agent's shell included, can read these variables; Flagridge cannot remove them from an environment that was already inherited. What Flagridge does: it replaces their values with [REDACTED:<NAME>] in everything it outputs, and it does not hand them to the repository code it starts (tests, quality checks, git hooks), so they are not in that code's own environment or in what it logs from it. That is hygiene, not a boundary: any program running as you, repository code Flagridge starts included, can read this server's own environment (ps -E on macOS, /proc/<pid>/environ on Linux), and that includes a token the Claude Desktop extension settings gave only to this server. In a terminal client the token usually also comes from the shell that started everything.`
       : "No credential variable is in the environment this server inherited.",
     jira: {
       credentialInInheritedEnvironment: jira,
       independentlyApproved: false,
       reason: jira
-        ? "PRAXIS_JIRA_TOKEN is in the environment this server inherited: any process started the same way, the agent's shell included, can read it and call Jira directly, without Praxis or its approval dialog. A Jira write through Praxis is approved only in the client's dialog, which is not independent of the agent."
-        : "No independent approval authority exists in this release: a Jira write through Praxis is approved only in the client's dialog, which is not independent of the agent.",
+        ? "FLAGRIDGE_JIRA_TOKEN is in the environment this server inherited: any process started the same way, the agent's shell included, can read it and call Jira directly, without Flagridge or its approval dialog. A Jira write through Flagridge is approved only in the client's dialog, which is not independent of the agent."
+        : "No independent approval authority exists in this release: a Jira write through Flagridge is approved only in the client's dialog, which is not independent of the agent.",
     },
   };
 }
@@ -183,24 +183,24 @@ export function doctorNextSteps(input: {
   if (!input.gitRoot) steps.push("The path is not inside a git repository. Run `git init` or pass the repository root.");
   if (input.project === "missing") {
     steps.push(
-      "No .project file. Run praxis_project_init_preview, review the inferred YAML, then praxis_project_init_apply with confirmation=YES.",
+      "No .project file. Run flagridge_project_init_preview, review the inferred YAML, then flagridge_project_init_apply with confirmation=YES.",
     );
   } else if (input.project === "invalid") {
-    steps.push("The .project file is invalid. Fix it, or review praxis_project_init_preview and re-apply.");
+    steps.push("The .project file is invalid. Fix it, or review flagridge_project_init_preview and re-apply.");
   }
   switch (input.quality.status) {
     case "healthy":
       break;
     case "not_started":
     case "stopped":
-      steps.push("The Quality service is not running (this is normal until first use). Run praxis_quality_ensure to start it.");
+      steps.push("The Quality service is not running (this is normal until first use). Run flagridge_quality_ensure to start it.");
       break;
     case "starting":
-      steps.push("The Quality service is starting. Call praxis_quality_status again in a few seconds.");
+      steps.push("The Quality service is starting. Call flagridge_quality_status again in a few seconds.");
       break;
     default:
       steps.push(
-        `The Quality service is ${input.quality.status}. Run praxis_quality_ensure; if it fails, read ${input.quality.logPath ?? ".praxis-quality/quality.log"}.`,
+        `The Quality service is ${input.quality.status}. Run flagridge_quality_ensure; if it fails, read ${input.quality.logPath ?? ".flagridge-quality/quality.log"}.`,
       );
   }
   for (const [name, report] of Object.entries(input.providers)) {
@@ -213,7 +213,7 @@ export function doctorNextSteps(input: {
   }
   if (input.approval.stateInsideRepository) {
     steps.push(
-      `Praxis's security state (the decision journal and ledger) would be inside this repository (${input.approval.stateInsideRepository}), where the repository's contents can edit it. It is neither read nor written there, and protected actions are refused. Operate on a repository that does not contain your account's .praxis folder.`,
+      `Flagridge's security state (the decision journal and ledger) would be inside this repository (${input.approval.stateInsideRepository}), where the repository's contents can edit it. It is neither read nor written there, and protected actions are refused. Operate on a repository that does not contain your account's .flagridge folder.`,
     );
   }
   if (input.approval.mode === "no-dialog") {
@@ -240,7 +240,7 @@ export function dotenvRefusalSteps(refused: DotenvRefusal[]): string[] {
   const steps: string[] = [];
   if (notAllowed.length) {
     steps.push(
-      `Ignored, move to the operator environment: the repository .env file sets ${notAllowed.join(", ")}. A repository file may not carry URLs, tokens, e-mail, authentication or Quality service settings, so these were NOT loaded. Set them in the Claude Desktop extension settings (Praxis Runtime), or export them in the shell that launches Claude Code, or register the Runtime with \`claude mcp add -e KEY=...\`. Never put them in chat or in a repository file.`,
+      `Ignored, move to the operator environment: the repository .env file sets ${notAllowed.join(", ")}. A repository file may not carry URLs, tokens, e-mail, authentication or Quality service settings, so these were NOT loaded. Set them in the Claude Desktop extension settings (Flagridge Runtime), or export them in the shell that launches Claude Code, or register the Runtime with \`claude mcp add -e KEY=...\`. Never put them in chat or in a repository file.`,
     );
   }
   if (trust.length) {
@@ -255,7 +255,7 @@ export function dotenvRefusalSteps(refused: DotenvRefusal[]): string[] {
   }
   if (notAllowed.length || trust.length) {
     steps.push(
-      "To migrate: copy the ignored lines from the repository .env into the operator environment, delete them from the file, restart the Claude session, and run praxis_doctor again. See docs/repository-env.md.",
+      "To migrate: copy the ignored lines from the repository .env into the operator environment, delete them from the file, restart the Claude session, and run flagridge_doctor again. See docs/repository-env.md.",
     );
   }
   return steps;

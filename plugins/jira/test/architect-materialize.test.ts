@@ -48,7 +48,7 @@ describe("architect materialization", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-arch-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-arch-"));
     await baAnalyzeEpic({
       provider,
       epicKey: epic.key,
@@ -88,7 +88,7 @@ describe("architect materialization", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-arch-scope-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-arch-scope-"));
     await baAnalyzeEpic({
       provider,
       epicKey: epic.key,
@@ -164,7 +164,7 @@ describe("architect materialization", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-arch-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-arch-"));
     const ba = await baAnalyzeEpic({
       provider,
       epicKey: epic.key,
@@ -189,9 +189,9 @@ describe("architect materialization", () => {
     const issue = await provider.getIssue(wpKey);
     expect(["task", "work-package"]).toContain(issue.semanticType);
     if (issue.semanticType === "task") {
-      expect(issue.labels).toContain("praxis-work-package");
+      expect(issue.labels).toContain("flagridge-work-package");
     }
-    const prop = await provider.getIssueProperty<{ id?: string }>(wpKey, "praxis.workPackage");
+    const prop = await provider.getIssueProperty<{ id?: string }>(wpKey, "flagridge.workPackage");
     expect(prop).toMatchObject({ id: "WP-20260914-002" });
     const manifest = JSON.parse(
       readFileSync(join(repo, "work-packages", "WP-20260914-002", "manifest.json"), "utf8"),
@@ -225,7 +225,7 @@ describe("architect materialization", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const epic = await provider.createIssue({ summary: "E", issueType: "Epic" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-arch-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-arch-"));
     await baAnalyzeEpic({
       provider,
       epicKey: epic.key,

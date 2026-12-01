@@ -82,7 +82,7 @@ function bulkState(): WorkflowState {
 
 const readCap: Capability = {
   id: "cap.architect.security",
-  plugin: "praxis-architect",
+  plugin: "flagridge-architect",
   description: "Security architecture guidance",
   intents: ["security", "authentication"],
   stages: ["in_progress"],
@@ -312,7 +312,7 @@ describe("capabilities, Jira failure, compatibility", () => {
   });
 
   it("diagnoses incompatible inputs explicitly", () => {
-    expect(diagnoseCompatibility({ missingPlugin: "praxis-quality" })).toMatchObject({
+    expect(diagnoseCompatibility({ missingPlugin: "flagridge-quality" })).toMatchObject({
       ok: false,
       code: "PLUGIN_MISSING",
     });
@@ -583,7 +583,7 @@ describe("capabilities, Jira failure, compatibility", () => {
     expect(handed.state.handoffs[0]?.storyIds).toEqual(["US-BUI-001"]);
     expect(() =>
       applyWorkflowCommand(state, { action: "verify-stories" }),
-    ).toThrow(/must run in Praxis Runtime/);
+    ).toThrow(/must run in Flagridge Runtime/);
     expect(
       rollupStoryVerdict([
         {

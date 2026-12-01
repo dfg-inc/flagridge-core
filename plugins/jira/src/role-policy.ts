@@ -1,4 +1,4 @@
-import type { PraxisRole } from "@praxis/contracts";
+import type { FlagridgeRole } from "@flagridge/contracts";
 
 export type JiraOperation =
   | "read-epic"
@@ -25,7 +25,7 @@ export type JiraOperation =
   | "resolve-bug"
   | "force-release-work-package";
 
-const ALLOWED: Record<PraxisRole, Set<JiraOperation>> = {
+const ALLOWED: Record<FlagridgeRole, Set<JiraOperation>> = {
   ba: new Set([
     "read-epic",
     "read-issue",
@@ -60,12 +60,12 @@ const ALLOWED: Record<PraxisRole, Set<JiraOperation>> = {
   ]),
 };
 
-export function assertRole(role: PraxisRole, op: JiraOperation): void {
+export function assertRole(role: FlagridgeRole, op: JiraOperation): void {
   if (!ALLOWED[role].has(op)) {
     throw new Error(`role-policy deny: ${role} cannot ${op}`);
   }
 }
 
-export function roleAllows(role: PraxisRole, op: JiraOperation): boolean {
+export function roleAllows(role: FlagridgeRole, op: JiraOperation): boolean {
   return ALLOWED[role].has(op);
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@praxis/knowledge",
+  "name": "@flagridge/knowledge",
   "version": "0.1.0-alpha.49.3",
   "license": "Apache-2.0",
   "private": true,
@@ -7,7 +7,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "praxis-knowledge": "./bin/praxis-knowledge.mjs"
+    "flagridge-knowledge": "./bin/flagridge-knowledge.mjs"
   },
   "exports": {
     ".": {

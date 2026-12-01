@@ -1,4 +1,4 @@
-name: Praxis Core Release
+name: Flagridge Core Release
 
 on:
   push:
@@ -87,11 +87,11 @@ jobs:
           if (sourceSha !== tagSha) throw new Error(`HEAD ${sourceSha} != ${tag} ${tagSha}`);
           const meta = {
             schemaVersion: 1,
-            product: "praxis-core",
+            product: "flagridge-core",
             version,
             tag,
             sourceSha,
-            repository: "https://github.com/dfg-inc/praxis-core",
+            repository: "https://github.com/dfg-inc/flagridge-core",
             artifact: {
               file: "vendor-checksums.json",
               path: checksumPath,
@@ -104,9 +104,9 @@ jobs:
               productVersion: version,
               packageJsonVersion: version,
               engines: JSON.parse(readFileSync("package.json", "utf8")).engines || {},
-              installModel: "npm vendor tarballs for Praxis Runtime and role plugins",
+              installModel: "npm vendor tarballs for Flagridge Runtime and role plugins",
               requires: [],
-              notes: "Nine @praxis/* tarballs plus vendor-checksums.json.",
+              notes: "Nine @flagridge/* tarballs plus vendor-checksums.json.",
             },
             publishedAt: new Date().toISOString(),
           };

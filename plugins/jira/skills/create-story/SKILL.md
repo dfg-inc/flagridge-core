@@ -7,7 +7,7 @@ description: Preview and create a Story with acceptance-criteria body on Jira Se
 
 Create a **Story** via `JiraClient.createStory` **only** for legacy Server packages that are not the BA Epic orchestration.
 
-For Epic → Stories (Cloud or DC) use BA skill `jira-analyze-epic` / `baAnalyzeEpic`. Raw `createStory` does **not** write `praxis.artifactId` before/with create and will duplicate if mixed with BA apply.
+For Epic → Stories (Cloud or DC) use BA skill `jira-analyze-epic` / `baAnalyzeEpic`. Raw `createStory` does **not** write `flagridge.artifactId` before/with create and will duplicate if mixed with BA apply.
 
 
 ## When to use
@@ -19,9 +19,9 @@ For Epic → Stories (Cloud or DC) use BA skill `jira-analyze-epic` / `baAnalyze
 
 | Env | Required |
 |-----|----------|
-| `PRAXIS_JIRA_BASE_URL` | yes |
-| `PRAXIS_JIRA_TOKEN` | yes |
-| `PRAXIS_JIRA_PROJECT_KEY` | yes |
+| `FLAGRIDGE_JIRA_BASE_URL` | yes |
+| `FLAGRIDGE_JIRA_TOKEN` | yes |
+| `FLAGRIDGE_JIRA_PROJECT_KEY` | yes |
 
 REST: `POST /rest/api/2/issue`. Optional parent via `fields.parent.key` when the Server project supports parent/epic-style linkage for the issue type.
 

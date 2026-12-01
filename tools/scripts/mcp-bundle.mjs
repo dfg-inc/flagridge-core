@@ -18,11 +18,11 @@ function run(cmd, cwd = root) {
 }
 
 /** Bundle official serveStdio MCP into a single Node 20 CJS file. No node_modules. */
-export async function bundlePraxisMcp(outfile, version) {
+export async function bundleFlagridgeMcp(outfile, version) {
   const entry = join(root, "packages/mcp/dist/main.js");
   if (!existsSync(entry)) {
     run(
-      "npm run build -w @praxis/contracts -w @praxis/project-config -w @praxis/jira -w @praxis/cli -w @praxis/mcp",
+      "npm run build -w @flagridge/contracts -w @flagridge/project-config -w @flagridge/jira -w @flagridge/cli -w @flagridge/mcp",
     );
   }
   if (!existsSync(entry)) fail(`missing MCP build ${entry}`);
@@ -40,7 +40,7 @@ export async function bundlePraxisMcp(outfile, version) {
     sourcemap: false,
     logLevel: "silent",
     define: {
-      "process.env.PRAXIS_BUNDLE_VERSION": JSON.stringify(version),
+      "process.env.FLAGRIDGE_BUNDLE_VERSION": JSON.stringify(version),
     },
     // Quality HTTP service is a sibling CJS file, not inlined (must outlive MCP requests).
     external: [],
@@ -50,10 +50,10 @@ export async function bundlePraxisMcp(outfile, version) {
 }
 
 /** Bundle Quality HTTP service next to the MCP runtime. SQLite uses node:sqlite or bundled sql.js WASM. */
-export async function bundlePraxisQuality(outfile, version) {
+export async function bundleFlagridgeQuality(outfile, version) {
   const entry = join(root, "apps/quality-service/dist/main.js");
   if (!existsSync(entry)) {
-    run("npm run build -w @praxis/contracts -w @praxis/knowledge -w @praxis/quality-service");
+    run("npm run build -w @flagridge/contracts -w @flagridge/knowledge -w @flagridge/quality-service");
   }
   if (!existsSync(entry)) fail(`missing Quality service build ${entry}`);
   mkdirSync(dirname(outfile), { recursive: true });
@@ -72,7 +72,7 @@ export async function bundlePraxisQuality(outfile, version) {
     sourcemap: false,
     logLevel: "silent",
     define: {
-      "process.env.PRAXIS_BUNDLE_VERSION": JSON.stringify(version),
+      "process.env.FLAGRIDGE_BUNDLE_VERSION": JSON.stringify(version),
     },
   });
   if (!existsSync(outfile)) fail(`esbuild did not write Quality bundle ${outfile}`);

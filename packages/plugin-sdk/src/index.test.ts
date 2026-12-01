@@ -50,12 +50,12 @@ describe("human gate", () => {
 
 describe("bootstrapSession", () => {
   it("continues when knowledge path missing", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-boot-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-boot-"));
     const boot = bootstrapSession({
       repoRoot: dir,
       role: "ba",
       stage: "research",
-      pluginName: "praxis-ba",
+      pluginName: "flagridge-ba",
       pluginVersion: "0.4.0",
     });
     const text = formatSessionBootstrap(boot);
@@ -64,7 +64,7 @@ describe("bootstrapSession", () => {
   });
 
   it("loads knowledge slice when path set", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-boot-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-boot-"));
     const knowledge = join(dir, "knowledge");
     mkdirSync(join(knowledge, "company/rules"), { recursive: true });
     writeFileSync(
@@ -89,7 +89,7 @@ describe("bootstrapSession", () => {
       repoRoot: dir,
       role: "ba",
       stage: "research",
-      pluginName: "praxis-ba",
+      pluginName: "flagridge-ba",
       pluginVersion: "0.4.0",
       latestVersion: "0.4.1",
     });
@@ -102,7 +102,7 @@ describe("bootstrapSession", () => {
   });
 
   it("reports unavailable when knowledge.path does not exist", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-boot-miss-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-boot-miss-"));
     writeFileSync(
       join(dir, ".project"),
       ["knowledge:", "  path: /no/such/knowledge/root", "stack: [node]"].join(
@@ -113,7 +113,7 @@ describe("bootstrapSession", () => {
       repoRoot: dir,
       role: "ba",
       stage: "research",
-      pluginName: "praxis-ba",
+      pluginName: "flagridge-ba",
       pluginVersion: "0.4.0",
     });
     expect(boot.knowledge.status).toBe("unavailable");
@@ -121,7 +121,7 @@ describe("bootstrapSession", () => {
   });
 
   it("applies product override when knowledge.product is set", () => {
-    const dir = mkdtempSync(join(tmpdir(), "praxis-boot-ov-"));
+    const dir = mkdtempSync(join(tmpdir(), "flagridge-boot-ov-"));
     const knowledge = join(dir, "knowledge");
     mkdirSync(join(knowledge, "company/rules"), { recursive: true });
     mkdirSync(join(knowledge, "product/demo/rules"), { recursive: true });
@@ -159,7 +159,7 @@ describe("bootstrapSession", () => {
       repoRoot: dir,
       role: "ba",
       stage: "research",
-      pluginName: "praxis-ba",
+      pluginName: "flagridge-ba",
       pluginVersion: "0.4.0",
     });
     expect(boot.knowledge.status).toBe("loaded");

@@ -8,12 +8,12 @@ import { describe, expect, it } from "vitest";
  */
 const root = resolve(import.meta.dirname, "../../..");
 const FORBIDDEN: Array<[RegExp, string]> = [
-  [/PRAXIS_BROKER/, "the approval broker"],
-  [/PRAXIS_SECURITY_MODE/, "the security mode switch"],
-  [/PRAXIS_APPROVAL_(PUBLIC_KEY|PRIVATE_KEY|LEDGER|AUTHORIZATION|SERVICE_ENDPOINT)/, "signed authorizations or the approval service endpoint"],
+  [/FLAGRIDGE_BROKER/, "the approval broker"],
+  [/FLAGRIDGE_SECURITY_MODE/, "the security mode switch"],
+  [/FLAGRIDGE_APPROVAL_(PUBLIC_KEY|PRIVATE_KEY|LEDGER|AUTHORIZATION|SERVICE_ENDPOINT)/, "signed authorizations or the approval service endpoint"],
   [/approval[-_ ]service/i, "the Approval Service"],
   [/LaunchDaemon|systemctl|New-Service|launchctl (bootstrap|bootout|kickstart|load|print)/, "an OS service manager"],
-  [/_praxisapproval/, "the service account"],
+  [/_flagridgeapproval/, "the service account"],
   [/webauthn|navigator\.credentials/i, "WebAuthn"],
   [/\bsudo\b/, "administrator rights"],
 ];

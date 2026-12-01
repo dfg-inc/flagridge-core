@@ -58,7 +58,7 @@ export function authorityProblems(plan: { decisionKind: DecisionKind; operations
 export function decisionKindFor(operation: string, action: string, explicit?: DecisionKind): DecisionKind {
   if (explicit) return explicit;
   if ((SINGLE_AUTHORITY_OPERATIONS as readonly string[]).includes(operation)) return "git_operation";
-  if (action === "praxis_quality_apply") return "quality_verdict";
+  if (action === "flagridge_quality_apply") return "quality_verdict";
   if (operation === "external_record_create" || operation === "external_record_update") return "issue_tracker_mutation";
   if (operation === "external_state_change") {
     return /developer_(claim|release|complete)/.test(action) ? "development_action" : "issue_tracker_mutation";

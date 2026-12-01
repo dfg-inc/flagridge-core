@@ -14,13 +14,13 @@ export type MockGithubState = {
 export function createMockGithubState(partial?: Partial<MockGithubState>): MockGithubState {
   return {
     owner: "hisagedru",
-    repo: "praxis-acceptance-test",
+    repo: "flagridge-acceptance-test",
     defaultBranch: partial?.defaultBranch !== undefined ? partial.defaultBranch : "main",
     empty: true,
     hasReadme: false,
     pulls: [],
     runs: [],
-    htmlUrl: "https://github.com/hisagedru/praxis-acceptance-test",
+    htmlUrl: "https://github.com/hisagedru/flagridge-acceptance-test",
     ...partial,
   };
 }

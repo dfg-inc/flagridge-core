@@ -5,7 +5,7 @@ description: Preview and create a New Feature on Jira Server only after human co
 
 # create-feature
 
-Create a **New Feature** issue via `@praxis/jira` `JiraClient.createFeature`. Every write is gated: build preview → show package → `confirmAndExecute` only on explicit approve.
+Create a **New Feature** issue via `@flagridge/jira` `JiraClient.createFeature`. Every write is gated: build preview → show package → `confirmAndExecute` only on explicit approve.
 
 ## When to use
 
@@ -16,9 +16,9 @@ Create a **New Feature** issue via `@praxis/jira` `JiraClient.createFeature`. Ev
 
 | Env | Required | Notes |
 |-----|----------|-------|
-| `PRAXIS_JIRA_BASE_URL` | yes | No trailing slash |
-| `PRAXIS_JIRA_TOKEN` | yes | Bearer / PAT |
-| `PRAXIS_JIRA_PROJECT_KEY` | yes | Default project |
+| `FLAGRIDGE_JIRA_BASE_URL` | yes | No trailing slash |
+| `FLAGRIDGE_JIRA_TOKEN` | yes | Bearer / PAT |
+| `FLAGRIDGE_JIRA_PROJECT_KEY` | yes | Default project |
 
 Assumes **Jira Server / Data Center** REST style: `POST /rest/api/2/issue` (not Cloud v3-only fields unless configured).
 

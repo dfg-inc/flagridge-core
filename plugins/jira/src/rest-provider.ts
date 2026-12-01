@@ -10,8 +10,8 @@ import type {
   MetadataContext,
   Transition,
 } from "./provider.js";
-import type { PraxisRichTextDocument } from "@praxis/contracts";
-import { requireMutationLease } from "@praxis/contracts";
+import type { FlagridgeRichTextDocument } from "@flagridge/contracts";
+import { requireMutationLease } from "@flagridge/contracts";
 import { renderRichText } from "./rich-text.js";
 import {
   contextualTransportError,
@@ -226,9 +226,9 @@ export function createMockFetch(
 
     if (method === "GET" && path.endsWith("/myself")) {
       return json({
-        displayName: "Praxis Bot",
-        accountId: "acct-praxis",
-        name: "praxis",
+        displayName: "Flagridge Bot",
+        accountId: "acct-flagridge",
+        name: "flagridge",
       });
     }
     if (method === "GET" && path.endsWith("/serverInfo")) {
@@ -350,7 +350,7 @@ export function createMockFetch(
         const c = {
           id: `c${issue.comments.length + 1}`,
           body: body.body ?? body,
-          author: "praxis",
+          author: "flagridge",
         };
         issue.comments.push(c);
         return json(c, 201);
@@ -648,7 +648,7 @@ export class RestJiraProvider implements JiraProvider {
     });
   }
 
-  renderDescription(doc: PraxisRichTextDocument): unknown {
+  renderDescription(doc: FlagridgeRichTextDocument): unknown {
     return renderRichText(doc, this.flavor);
   }
 
@@ -824,11 +824,11 @@ export class RestJiraProvider implements JiraProvider {
     }
   }
 
-  private async loadPraxisProperties(
+  private async loadFlagridgeProperties(
     key: string,
   ): Promise<Record<string, unknown>> {
     const names = (await this.listIssueProperties(key)).filter((n) =>
-      n.startsWith("praxis."),
+      n.startsWith("flagridge."),
     );
     const properties: Record<string, unknown> = {};
     await Promise.all(
@@ -859,7 +859,7 @@ export class RestJiraProvider implements JiraProvider {
       issue = this.mapIssue(full);
     }
     this.assertIssueKey(issue);
-    issue.properties = await this.loadPraxisProperties(issue.key);
+    issue.properties = await this.loadFlagridgeProperties(issue.key);
     return issue;
   }
 
@@ -871,7 +871,7 @@ export class RestJiraProvider implements JiraProvider {
     }>("GET", `${this.apiPrefix()}/issue/${encodeURIComponent(key)}`);
     const issue = this.mapIssue(raw);
     this.assertIssueKey(issue);
-    issue.properties = await this.loadPraxisProperties(issue.key);
+    issue.properties = await this.loadFlagridgeProperties(issue.key);
     return issue;
   }
 
@@ -1159,22 +1159,22 @@ export class RestJiraProvider implements JiraProvider {
     }
   }
 
-  async writePraxisState(key: string, state: unknown) {
-    await this.setIssueProperty(key, "praxis.state", state);
+  async writeFlagridgeState(key: string, state: unknown) {
+    await this.setIssueProperty(key, "flagridge.state", state);
   }
 
-  async readPraxisState<T = unknown>(key: string): Promise<T | undefined> {
-    return this.getIssueProperty<T>(key, "praxis.state");
+  async readFlagridgeState<T = unknown>(key: string): Promise<T | undefined> {
+    return this.getIssueProperty<T>(key, "flagridge.state");
   }
 
   async writeArchitectureMetadata(key: string, value: unknown) {
-    await this.setIssueProperty(key, "praxis.architecture", value);
+    await this.setIssueProperty(key, "flagridge.architecture", value);
   }
 
   async readArchitectureMetadata<T = unknown>(
     key: string,
   ): Promise<T | undefined> {
-    return this.getIssueProperty<T>(key, "praxis.architecture");
+    return this.getIssueProperty<T>(key, "flagridge.architecture");
   }
 }
 
@@ -1185,7 +1185,7 @@ const JIRA_WRITE_METHODS = [
   "transitionIssue",
   "setIssueProperty",
   "createIssueLink",
-  "writePraxisState",
+  "writeFlagridgeState",
   "writeArchitectureMetadata",
 ] as const;
 

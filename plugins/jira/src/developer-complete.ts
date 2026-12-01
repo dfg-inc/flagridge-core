@@ -8,10 +8,10 @@ import {
   type AcceptanceCheck,
   type DeveloperCompletionEvidence,
   type DeveloperToQualityHandoff,
-  type PraxisWorkPackage,
+  type FlagridgeWorkPackage,
   type WorkPackageClaim,
   repositoryCodeEnv,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 import { authorizeJira, hasMutationLease, jiraMutation } from "./mutation-auth.js";
 import type { JiraProvider } from "./provider.js";
 import { assertRole } from "./role-policy.js";
@@ -28,7 +28,7 @@ import {
 import { writeJsonAtomic } from "./atomic-json.js";
 import { headingParagraphs } from "./rich-text.js";
 
-const COMPLETE_COMMENT_MARK = "Praxis: implementation complete, ready for Quality";
+const COMPLETE_COMMENT_MARK = "Flagridge: implementation complete, ready for Quality";
 
 export class DeveloperCompleteError extends Error {
   readonly code: string;
@@ -224,9 +224,9 @@ function persistLocalComplete(opts: {
       ? { ...opts.claim, state: "active", expectedState: "ready-for-qa" }
       : (prev.claim ?? null),
   });
-  const claimFile = join(opts.repo, ".praxis-jira", "claims", `${opts.wpKey}.json`);
+  const claimFile = join(opts.repo, ".flagridge-jira", "claims", `${opts.wpKey}.json`);
   if (opts.claim) {
-    mkdirSync(join(opts.repo, ".praxis-jira", "claims"), { recursive: true });
+    mkdirSync(join(opts.repo, ".flagridge-jira", "claims"), { recursive: true });
     writeFileSync(claimFile, `${JSON.stringify({ ...opts.claim, state: "active" }, null, 2)}\n`);
   }
   void opts.verification;
@@ -285,16 +285,16 @@ export async function developerCompleteWp(opts: {
   }
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_developer_complete",
+      action: "flagridge_developer_complete",
       operation: "external_state_change",
       workItemId: opts.wpKey,
     }), () => developerCompleteWp(opts));
   }
 
   const manifest =
-    (await opts.provider.getIssueProperty<PraxisWorkPackage>(
+    (await opts.provider.getIssueProperty<FlagridgeWorkPackage>(
       wpKey,
-      "praxis.workPackageManifest",
+      "flagridge.workPackageManifest",
     )) ?? null;
   if (!manifest) {
     throw new DeveloperCompleteError(
@@ -386,20 +386,20 @@ export async function developerCompleteWp(opts: {
     );
   }
 
-  const claim = await opts.provider.getIssueProperty<WorkPackageClaim>(wpKey, "praxis.claim");
+  const claim = await opts.provider.getIssueProperty<WorkPackageClaim>(wpKey, "flagridge.claim");
   const nextClaim = claim
     ? { ...claim, state: "active" as const, expectedState: "ready-for-qa" as const }
     : undefined;
   try {
     if (nextClaim) {
-      await opts.provider.setIssueProperty(wpKey, "praxis.claim", nextClaim);
+      await opts.provider.setIssueProperty(wpKey, "flagridge.claim", nextClaim);
     }
-    await opts.provider.setIssueProperty(wpKey, "praxis.workPackageManifest", {
+    await opts.provider.setIssueProperty(wpKey, "flagridge.workPackageManifest", {
       ...manifest,
       status: "ready-for-qa",
       claim: nextClaim ?? manifest.claim,
     });
-    await opts.provider.writePraxisState(wpKey, {
+    await opts.provider.writeFlagridgeState(wpKey, {
       lifecycle: "ready-for-qa",
       implementationState: "complete",
       readyForQuality: true,
@@ -554,7 +554,7 @@ export async function applyDeveloperCompleteRecovery(opts: {
   }
   if (!hasMutationLease()) {
     return authorizeJira(jiraMutation(opts.repo, {
-      action: "praxis_developer_complete_recovery_apply",
+      action: "flagridge_developer_complete_recovery_apply",
       operation: "external_state_change",
       workItemId: opts.wpKey,
       previewFingerprint: opts.previewFingerprint,

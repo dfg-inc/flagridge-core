@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveWorkPackageRef } from "./identity.js";
-import { developerStatusOp, workPackageShowOp, PraxisOpError } from "./operations.js";
+import { developerStatusOp, workPackageShowOp, FlagridgeOpError } from "./operations.js";
 
 const WORK_ITEM = "WI-TREAT-UNEXPANDED-CLAUDE--001";
 
@@ -14,8 +14,8 @@ function repoWith({ keyOnWp }: { keyOnWp?: string } = {}): string {
     join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
     JSON.stringify({ id: "WP-20260914-002", ...(keyOnWp ? { jiraIssueKey: keyOnWp } : {}) }),
   );
-  mkdirSync(join(repo, ".praxis", "workflow", "items"), { recursive: true });
-  writeFileSync(join(repo, ".praxis", "workflow", "items", `${WORK_ITEM}.json`), "{}");
+  mkdirSync(join(repo, ".flagridge", "workflow", "items"), { recursive: true });
+  writeFileSync(join(repo, ".flagridge", "workflow", "items", `${WORK_ITEM}.json`), "{}");
   return repo;
 }
 
@@ -48,7 +48,7 @@ describe("work package identity", () => {
 describe("developer status identity (no Jira configured)", () => {
   // The suite must never reach a real tracker, whatever the developer's shell exports.
   beforeEach(() => {
-    for (const name of ["BASE_URL", "TOKEN", "PROJECT_KEY", "EMAIL"]) vi.stubEnv(`PRAXIS_JIRA_${name}`, "");
+    for (const name of ["BASE_URL", "TOKEN", "PROJECT_KEY", "EMAIL"]) vi.stubEnv(`FLAGRIDGE_JIRA_${name}`, "");
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -58,7 +58,7 @@ describe("developer status identity (no Jira configured)", () => {
       code: "INVALID_INPUT",
       message: expect.stringContaining("Work Item id"),
     });
-    await expect(workPackageShowOp({ repo, wp: WORK_ITEM })).rejects.toBeInstanceOf(PraxisOpError);
+    await expect(workPackageShowOp({ repo, wp: WORK_ITEM })).rejects.toBeInstanceOf(FlagridgeOpError);
   });
 
   it("refuses a value that is no known identity", async () => {

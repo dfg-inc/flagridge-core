@@ -1,8 +1,8 @@
 import type {
-  PraxisRichTextDocument,
+  FlagridgeRichTextDocument,
   RichTextBlock,
   RichTextInline,
-} from "@praxis/contracts";
+} from "@flagridge/contracts";
 
 function inlinesToPlain(inlines: RichTextInline[]): string {
   return inlines
@@ -123,11 +123,11 @@ function blockToAdf(block: RichTextBlock): unknown {
   }
 }
 
-export function renderRichTextWiki(doc: PraxisRichTextDocument): string {
+export function renderRichTextWiki(doc: FlagridgeRichTextDocument): string {
   return doc.blocks.map(blockToWiki).join("\n\n");
 }
 
-export function renderRichTextAdf(doc: PraxisRichTextDocument): unknown {
+export function renderRichTextAdf(doc: FlagridgeRichTextDocument): unknown {
   return {
     type: "doc",
     version: 1,
@@ -136,13 +136,13 @@ export function renderRichTextAdf(doc: PraxisRichTextDocument): unknown {
 }
 
 export function renderRichText(
-  doc: PraxisRichTextDocument,
+  doc: FlagridgeRichTextDocument,
   flavor: "cloud" | "datacenter",
 ): unknown {
   return flavor === "cloud" ? renderRichTextAdf(doc) : renderRichTextWiki(doc);
 }
 
-export function textDocument(text: string): PraxisRichTextDocument {
+export function textDocument(text: string): FlagridgeRichTextDocument {
   return {
     version: 1,
     blocks: [
@@ -153,7 +153,7 @@ export function textDocument(text: string): PraxisRichTextDocument {
 
 export function headingParagraphs(
   sections: Array<{ heading: string; body: string }>,
-): PraxisRichTextDocument {
+): FlagridgeRichTextDocument {
   const blocks: RichTextBlock[] = [];
   for (const s of sections) {
     blocks.push({ type: "heading", level: 2, text: s.heading });

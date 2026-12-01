@@ -1,9 +1,9 @@
 {
-  "name": "@praxis/vcs",
+  "name": "@flagridge/vcs",
   "version": "0.1.0-alpha.49.3",
   "private": true,
   "type": "module",
-  "description": "Praxis Git/VCS operations, GitHub and GitLab providers, Git Delivery lifecycle",
+  "description": "Flagridge Git/VCS operations, GitHub and GitLab providers, Git Delivery lifecycle",
   "license": "Apache-2.0",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,7 +23,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@praxis/contracts": "*"
+    "@flagridge/contracts": "*"
   },
   "devDependencies": {
     "@types/node": "^22.20.0",

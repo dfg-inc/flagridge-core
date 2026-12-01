@@ -1,4 +1,4 @@
-import { requireMutationLease } from "@praxis/contracts";
+import { requireMutationLease } from "@flagridge/contracts";
 import { join } from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { CiStatus } from "./provider.js";
@@ -47,7 +47,7 @@ export type GitDeliveryJournal = {
 };
 
 export function journalPath(repo: string, workPackageId: string): string {
-  return join(repo, ".praxis-git", `${workPackageId}.delivery.json`);
+  return join(repo, ".flagridge-git", `${workPackageId}.delivery.json`);
 }
 
 export function handoffPath(repo: string, workPackageId: string): string {

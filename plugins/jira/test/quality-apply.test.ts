@@ -41,9 +41,9 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    await provider.writePraxisState(wp.key, { qualityState: "pending" });
+    await provider.writeFlagridgeState(wp.key, { qualityState: "pending" });
     const commentsBefore = (await provider.getComments(wp.key)).length;
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-apply-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-apply-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -89,7 +89,7 @@ describe("quality apply", () => {
     expect(applied.bugsCreated).toEqual([]);
     const issue = await provider.getIssue(wp.key);
     expect(issue.statusCategory).toBe("done");
-    const st = await provider.readPraxisState<{ qualityState?: string }>(wp.key);
+    const st = await provider.readFlagridgeState<{ qualityState?: string }>(wp.key);
     expect(st?.qualityState).toBe("approved");
     const manifest = JSON.parse(
       readFileSync(join(repo, "work-packages", "WP-20260914-002", "manifest.json"), "utf8"),
@@ -114,7 +114,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-stale-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-stale-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -145,7 +145,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-drift-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-drift-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -193,7 +193,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-alt-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-alt-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -234,7 +234,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-noman-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-noman-"));
     writeQualityEvidence(repo, {
       reviewId: 6,
       workPackageId: "WP-20260914-002",
@@ -267,7 +267,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-sqlite-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-sqlite-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -314,7 +314,7 @@ describe("quality apply", () => {
       fetchImpl: createMockFetch(state, { flavor: "cloud", projectKey: "PRX" }),
     });
     const wp = await provider.createIssue({ summary: "WP", issueType: "Task" });
-    const repo = mkdtempSync(join(tmpdir(), "praxis-q-disc-"));
+    const repo = mkdtempSync(join(tmpdir(), "flagridge-q-disc-"));
     mkdirSync(join(repo, "work-packages", "WP-20260914-002"), { recursive: true });
     writeFileSync(
       join(repo, "work-packages", "WP-20260914-002", "manifest.json"),
@@ -333,8 +333,8 @@ describe("quality apply", () => {
       workPackageId: "WP-20260914-002",
     });
     const keys = preview.plan.actions.map((a) => a.propertyKey).filter(Boolean);
-    expect(keys).toContain("praxis.qualityAppliedReviewId");
-    expect(keys).toContain("praxis.qualityCommentId");
+    expect(keys).toContain("flagridge.qualityAppliedReviewId");
+    expect(keys).toContain("flagridge.qualityCommentId");
     expect(preview.plan.actions.some((a) => a.kind === "sqlite")).toBe(true);
     const transition = preview.plan.actions.find((a) => a.kind === "transition");
     const stateIdx = preview.plan.actions.findIndex((a) => a.kind === "state");

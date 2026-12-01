@@ -2,7 +2,7 @@
 
 Source: independent review of the lab Work Item `WI-FILTR-ZAKAZOV-PO-STATUSU-001` (31/31 PASS, 35 records). The raw mutation run is kept in `evidence/quality-mutation-results.txt` (34 mutations, `quality-mutants.py` generates them).
 
-**Status of the evidence: 31/31 is an honest, independent execution. It is NOT strong proof that every acceptance criterion is correct.** Strength by criterion: 13 STRONG, 15 WEAK, 3 FORMAL, 0 MISSING; 13 of 34 mutations survived (no check of the affected criterion failed). Nothing in this backlog is a Praxis Runtime defect: the checks belong to the lab project (`checks.json`, written by the same agent that built the stand). The source Work Item and orders-app were deliberately left unchanged.
+**Status of the evidence: 31/31 is an honest, independent execution. It is NOT strong proof that every acceptance criterion is correct.** Strength by criterion: 13 STRONG, 15 WEAK, 3 FORMAL, 0 MISSING; 13 of 34 mutations survived (no check of the affected criterion failed). Nothing in this backlog is a Flagridge Runtime defect: the checks belong to the lab project (`checks.json`, written by the same agent that built the stand). The source Work Item and orders-app were deliberately left unchanged.
 
 ## Q-1 FORMAL checks (3) - replace, do not tune
 | Criterion | Problem |

@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const RECOMMENDED_GITIGNORE = [
-  ".praxis-jira/",
-  ".praxis-quality/",
-  ".praxis-git/",
-  ".praxis-local-tgz/",
+  ".flagridge-jira/",
+  ".flagridge-quality/",
+  ".flagridge-git/",
+  ".flagridge-local-tgz/",
   "*.sqlite",
   "*.pid",
 ];

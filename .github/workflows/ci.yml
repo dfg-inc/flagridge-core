@@ -1,4 +1,4 @@
-name: Praxis Core CI
+name: Flagridge Core CI
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run test -w @praxis/contracts --if-present
+      - run: npm run test -w @flagridge/contracts --if-present
       - run: npm run accept:git-delivery-lib
 
   pack_vendor:
@@ -88,7 +88,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: praxis-core-vendor
+          name: flagridge-core-vendor
           path: |
             dist/vendor/
             dist/vendor-checksums.json

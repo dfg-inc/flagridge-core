@@ -48,7 +48,7 @@ export function runPipeline(opts = {}) {
   const keep = opts.keep === true;
   const work = opts.workDir
     ? opts.workDir
-    : mkdtempSync(join(tmpdir(), "praxis-e2e-"));
+    : mkdtempSync(join(tmpdir(), "flagridge-e2e-"));
   if (existsSync(join(work, "canon"))) {
     rmSync(work, { recursive: true, force: true });
     mkdirSync(work, { recursive: true });
@@ -72,7 +72,7 @@ export function runPipeline(opts = {}) {
   }
 
   // BA: validate canon (executable engine, not mock)
-  const baBin = join(root, "plugins/ba/canon-graph/bin/praxis-ba.mjs");
+  const baBin = join(root, "plugins/ba/canon-graph/bin/flagridge-ba.mjs");
   run(
     "BA validate",
     `${process.execPath} ${baBin} validate --repo ${canon}`,
@@ -115,12 +115,12 @@ export function runPipeline(opts = {}) {
   const qualityHandoffPath = devJson.qualityHandoffPath;
 
   // Quality review + persist
-  const qualityBin = join(root, "apps/quality-service/bin/praxis-quality.mjs");
+  const qualityBin = join(root, "apps/quality-service/bin/flagridge-quality.mjs");
   const qOut = run(
     "Quality review-path",
     `${process.execPath} ${qualityBin} review-path --path ${product} --handoff ${qualityHandoffPath} --project e2e-pipeline`,
     work,
-    { PRAXIS_QUALITY_DB: dbPath },
+    { FLAGRIDGE_QUALITY_DB: dbPath },
   );
   const qJson = parseLastJson(qOut.stdout);
 
@@ -128,7 +128,7 @@ export function runPipeline(opts = {}) {
     "Quality report",
     `${process.execPath} ${qualityBin} report --project e2e-pipeline`,
     work,
-    { PRAXIS_QUALITY_DB: dbPath },
+    { FLAGRIDGE_QUALITY_DB: dbPath },
   );
   const reportJson = parseLastJson(report.stdout);
 

@@ -16,7 +16,7 @@ Write the architect estimate custom field via `JiraClient.setArchitectEstimate`.
 
 | Env / config | Notes |
 |--------------|-------|
-| `PRAXIS_JIRA_BASE_URL` / `TOKEN` / `PROJECT_KEY` | Required |
+| `FLAGRIDGE_JIRA_BASE_URL` / `TOKEN` / `PROJECT_KEY` | Required |
 | `architectEstimateFieldId` on client config | Default `customfield_architect_estimate` — **replace with real Server customfield id** |
 
 ## REST assumptions

@@ -2,18 +2,18 @@
 /**
  * Writes the square plugin icons (512x512 PNG) into each plugin's .claude-plugin/icon.png.
  *
- * Brand inputs: the Praxis website (praxis-website/site) has no logo mark (its favicon.svg is the Astro
+ * Brand inputs: the Flagridge website (flagridge-website/site) has no logo mark (its favicon.svg is the Astro
  * framework default, so it is NOT used); it has the warm palette and the Geist type family, and the social
- * artwork (og-praxis.png) shows a lowercase "praxis" wordmark with a dotted "connected team" motif. The icons
+ * artwork (og-flagridge.png) shows a lowercase "flagridge" wordmark with a dotted "connected team" motif. The icons
  * therefore use a geometric lowercase "p" (stem plus a round bowl, Geist-like) with one small "node" dot,
  * in the website cream (#faf9f5) on a rounded square (22% corner radius, glyph centred, ~60% of the height,
  * readable at 64 px). The role is the background colour, from the website palette
  * (site/src/styles/globals.css): runtime = ink, ba = terracotta, architect = blue-violet,
- * developer = green, quality = amber, praxis (umbrella) = art terracotta.
+ * developer = green, quality = amber, flagridge (umbrella) = art terracotta.
  * The marketplace repository carries mirror copies of the five role plugins; they are written too.
  *
  * Rendering: headless Chromium through playwright-core (no new dependency; resolved from
- * praxis-runtime/node_modules or this repository). Chromium comes from the Playwright cache, else from
+ * flagridge-runtime/node_modules or this repository). Chromium comes from the Playwright cache, else from
  * /Applications/Google Chrome.app. Re-run to regenerate; the PNGs are committed.
  *   node tools/scripts/gen-plugin-icons.mjs [--split-root <dir containing the repositories>]
  */
@@ -34,21 +34,21 @@ const ROLE = {
   architect: "#426879",
   developer: "#46653d",
   quality: "#875b16",
-  praxis: "#c0785d",
+  flagridge: "#c0785d",
 };
 const targets = [
-  ["praxis-runtime/plugins/runtime", "runtime"],
-  ["praxis-ba/plugins/ba", "ba"],
-  ["praxis-architect/plugins/architect", "architect"],
-  ["praxis-developer/plugins/developer", "developer"],
-  ["praxis-quality/plugins/quality", "quality"],
-  ["praxis-marketplace/plugins/praxis", "praxis"],
+  ["flagridge-runtime/plugins/runtime", "runtime"],
+  ["flagridge-ba/plugins/ba", "ba"],
+  ["flagridge-architect/plugins/architect", "architect"],
+  ["flagridge-developer/plugins/developer", "developer"],
+  ["flagridge-quality/plugins/quality", "quality"],
+  ["flagridge-marketplace/plugins/flagridge", "flagridge"],
   // mirror copies kept in the marketplace repository
-  ["praxis-marketplace/plugins/praxis-runtime", "runtime"],
-  ["praxis-marketplace/plugins/praxis-ba", "ba"],
-  ["praxis-marketplace/plugins/praxis-architect", "architect"],
-  ["praxis-marketplace/plugins/praxis-developer", "developer"],
-  ["praxis-marketplace/plugins/praxis-quality", "quality"],
+  ["flagridge-marketplace/plugins/flagridge-runtime", "runtime"],
+  ["flagridge-marketplace/plugins/flagridge-ba", "ba"],
+  ["flagridge-marketplace/plugins/flagridge-architect", "architect"],
+  ["flagridge-marketplace/plugins/flagridge-developer", "developer"],
+  ["flagridge-marketplace/plugins/flagridge-quality", "quality"],
 ];
 
 function svgFor(color) {
@@ -64,7 +64,7 @@ function svgFor(color) {
 }
 
 function loadPlaywright() {
-  const candidates = [join(splitRoot, "praxis-runtime/package.json"), join(splitRoot, "praxis-core/package.json"), import.meta.url];
+  const candidates = [join(splitRoot, "flagridge-runtime/package.json"), join(splitRoot, "flagridge-core/package.json"), import.meta.url];
   for (const c of candidates) {
     try {
       return createRequire(c)("playwright-core");
@@ -72,7 +72,7 @@ function loadPlaywright() {
       /* try next */
     }
   }
-  throw new Error("playwright-core is not resolvable (expected in praxis-runtime/node_modules)");
+  throw new Error("playwright-core is not resolvable (expected in flagridge-runtime/node_modules)");
 }
 
 const { chromium } = loadPlaywright();

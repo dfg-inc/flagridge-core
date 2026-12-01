@@ -1,8 +1,8 @@
 export const SENSITIVE_PREFIXES = [
-  ".praxis-jira/",
-  ".praxis-quality/",
-  ".praxis-git/",
-  ".praxis-local-tgz/",
+  ".flagridge-jira/",
+  ".flagridge-quality/",
+  ".flagridge-git/",
+  ".flagridge-local-tgz/",
 ];
 
 export const SENSITIVE_NAMES = new Set([".npmrc"]);

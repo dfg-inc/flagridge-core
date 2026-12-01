@@ -1,12 +1,12 @@
 {
-  "name": "praxis",
+  "name": "flagridge",
   "owner": {
     "name": "dfuture-co"
   },
-  "description": "Marketplace entry for praxis-jira (Apache-2.0).",
+  "description": "Marketplace entry for flagridge-jira (Apache-2.0).",
   "plugins": [
     {
-      "name": "praxis-jira",
+      "name": "flagridge-jira",
       "source": "./",
       "description": "Jira Server client with human-gated mutations.",
       "version": "0.1.0-alpha.49.3"

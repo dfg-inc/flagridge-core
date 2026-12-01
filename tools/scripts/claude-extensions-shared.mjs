@@ -3,9 +3,9 @@ import { dirname, join } from "node:path";
 export const MCPB_MANIFEST_VERSION = "0.4";
 export const MCPB_SCHEMA =
   "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json";
-export const EXTENSION_ID = "praxis-runtime";
-export const EXTENSION_FILE = "praxis-runtime.mcpb";
-export const EXTENSION_CONTRACT = "praxis.claude-extensions.manifest";
+export const EXTENSION_ID = "flagridge-runtime";
+export const EXTENSION_FILE = "flagridge-runtime.mcpb";
+export const EXTENSION_CONTRACT = "flagridge.claude-extensions.manifest";
 
 export const JIRA_USER_CONFIG = {
   jira_base_url: {
@@ -62,37 +62,37 @@ export const JIRA_USER_CONFIG = {
 };
 
 export const JIRA_ENV_MAP = {
-  PRAXIS_JIRA_BASE_URL: "${user_config.jira_base_url}",
-  PRAXIS_JIRA_EMAIL: "${user_config.jira_email}",
-  PRAXIS_JIRA_PROJECT_KEY: "${user_config.jira_project_key}",
-  PRAXIS_JIRA_TOKEN: "${user_config.jira_token}",
-  PRAXIS_GITHUB_TOKEN: "${user_config.github_token}",
-  PRAXIS_GITHUB_API_URL: "${user_config.github_api_url}",
-  PRAXIS_GITLAB_TOKEN: "${user_config.gitlab_token}",
-  PRAXIS_GITLAB_BASE_URL: "${user_config.gitlab_base_url}",
+  FLAGRIDGE_JIRA_BASE_URL: "${user_config.jira_base_url}",
+  FLAGRIDGE_JIRA_EMAIL: "${user_config.jira_email}",
+  FLAGRIDGE_JIRA_PROJECT_KEY: "${user_config.jira_project_key}",
+  FLAGRIDGE_JIRA_TOKEN: "${user_config.jira_token}",
+  FLAGRIDGE_GITHUB_TOKEN: "${user_config.github_token}",
+  FLAGRIDGE_GITHUB_API_URL: "${user_config.github_api_url}",
+  FLAGRIDGE_GITLAB_TOKEN: "${user_config.gitlab_token}",
+  FLAGRIDGE_GITLAB_BASE_URL: "${user_config.gitlab_base_url}",
 };
 
-export function praxisRuntimeManifest(version) {
+export function flagridgeRuntimeManifest(version) {
   return {
     $schema: MCPB_SCHEMA,
     manifest_version: MCPB_MANIFEST_VERSION,
     name: EXTENSION_ID,
-    display_name: "Praxis Runtime",
+    display_name: "Flagridge Runtime",
     version,
     description:
-      "Shared Praxis MCP runtime for Claude Desktop. Configure Jira once; role plugins use these tools.",
+      "Shared Flagridge MCP runtime for Claude Desktop. Configure Jira once; role plugins use these tools.",
     long_description:
-      "Praxis Runtime is the single local MCP server for Praxis BA, Architect, Developer, and Quality.\n\nConfigure Jira in this extension's settings. Optionally configure a GitHub token (MVP Git Delivery) or GitLab token. Tokens are marked sensitive and stored in OS secure storage. Role plugins contain Skills only and do not launch duplicate MCP servers.\n\nCLI and CI continue to use `PRAXIS_JIRA_*` / `PRAXIS_GITHUB_*` / `PRAXIS_GITLAB_*`. Desktop injected env wins over repository `.env` files.",
+      "Flagridge Runtime is the single local MCP server for Flagridge BA, Architect, Developer, and Quality.\n\nConfigure Jira in this extension's settings. Optionally configure a GitHub token (MVP Git Delivery) or GitLab token. Tokens are marked sensitive and stored in OS secure storage. Role plugins contain Skills only and do not launch duplicate MCP servers.\n\nCLI and CI continue to use `FLAGRIDGE_JIRA_*` / `FLAGRIDGE_GITHUB_*` / `FLAGRIDGE_GITLAB_*`. Desktop injected env wins over repository `.env` files.",
     author: { name: "dfuture-co" },
     license: "Apache-2.0",
-    keywords: ["praxis", "jira", "mcp", "runtime"],
+    keywords: ["flagridge", "jira", "mcp", "runtime"],
     tools_generated: true,
     server: {
       type: "node",
-      entry_point: "server/praxis-mcp.cjs",
+      entry_point: "server/flagridge-mcp.cjs",
       mcp_config: {
         command: "node",
-        args: ["${__dirname}/server/praxis-mcp.cjs", "--role", "runtime"],
+        args: ["${__dirname}/server/flagridge-mcp.cjs", "--role", "runtime"],
         env: { ...JIRA_ENV_MAP },
       },
     },

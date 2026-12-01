@@ -4,8 +4,8 @@ const TOKEN_RE =
 export function redactSecrets(text: string): string {
   return text
     .replace(TOKEN_RE, "<redacted>")
-    .replace(/PRAXIS_GITHUB_TOKEN=\S+/g, "PRAXIS_GITHUB_TOKEN=<redacted>")
-    .replace(/PRAXIS_GITLAB_TOKEN=\S+/g, "PRAXIS_GITLAB_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_GITHUB_TOKEN=\S+/g, "FLAGRIDGE_GITHUB_TOKEN=<redacted>")
+    .replace(/FLAGRIDGE_GITLAB_TOKEN=\S+/g, "FLAGRIDGE_GITLAB_TOKEN=<redacted>")
     .replace(/Authorization:\s*\S+/gi, "Authorization=<redacted>")
     .replace(/Bearer\s+\S+/gi, "Bearer <redacted>")
     .replace(/\/\/([^/@\s]+):([^@/\s]+)@/g, "//$1:<redacted>@")

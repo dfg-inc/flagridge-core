@@ -1,6 +1,6 @@
 /**
  * Canonical Quality lifecycle for public status tools.
- * praxis.workPackageManifest is a membership/claim snapshot, not qualityState.
+ * flagridge.workPackageManifest is a membership/claim snapshot, not qualityState.
  */
 import type { JiraProvider } from "./provider.js";
 import {
@@ -38,7 +38,7 @@ export type QualityLifecycleSnapshot = {
   applyOk?: boolean | null;
   applyPartial?: boolean | null;
   sources: {
-    praxisState?: unknown;
+    flagridgeState?: unknown;
     localManifest?: unknown;
     workPackageManifest?: unknown;
     applyResult?: unknown;
@@ -84,7 +84,7 @@ export function resolveCanonicalQualityState(input: {
   jiraWorkPackageKey?: string;
   jiraStatus?: string | null;
   jiraStatusCategory?: string | null;
-  praxisState?: Record<string, unknown> | null;
+  flagridgeState?: Record<string, unknown> | null;
   localManifest?: Record<string, unknown> | null;
   workPackageManifest?: Record<string, unknown> | null;
   claim?: Record<string, unknown> | null;
@@ -94,7 +94,7 @@ export function resolveCanonicalQualityState(input: {
 }): QualityLifecycleSnapshot {
   const inspection = input.inspection;
   const localQs = qualityStateOf(input.localManifest);
-  const jiraQs = qualityStateOf(input.praxisState);
+  const jiraQs = qualityStateOf(input.flagridgeState);
   const staleManifestQs = qualityStateOf(input.workPackageManifest);
   const apply = input.applyResult;
   const applyCommitted = apply?.ok === true && apply.partial !== true && apply.lifecycle === "committed";
@@ -113,12 +113,12 @@ export function resolveCanonicalQualityState(input: {
   } else if (
     inspection?.readyForQuality === true ||
     inspection?.localStatus === "ready-for-qa" ||
-    input.praxisState?.readyForQuality === true
+    input.flagridgeState?.readyForQuality === true
   ) {
     qualityState = "pending";
   }
 
-  const appliedFromJira = input.praxisState?.reviewId;
+  const appliedFromJira = input.flagridgeState?.reviewId;
   const appliedProp =
     typeof appliedFromJira === "number"
       ? appliedFromJira
@@ -133,8 +133,8 @@ export function resolveCanonicalQualityState(input: {
       : null;
 
   const implementationState: string | null =
-    (typeof input.praxisState?.implementationState === "string"
-      ? input.praxisState.implementationState
+    (typeof input.flagridgeState?.implementationState === "string"
+      ? input.flagridgeState.implementationState
       : null) ??
     (typeof input.localManifest?.implementationState === "string"
       ? input.localManifest.implementationState
@@ -142,7 +142,7 @@ export function resolveCanonicalQualityState(input: {
     (typeof inspection?.implementationState === "string" ? inspection.implementationState : null);
 
   const readyForQuality =
-    input.praxisState?.readyForQuality === true ||
+    input.flagridgeState?.readyForQuality === true ||
     input.localManifest?.readyForQuality === true ||
     inspection?.readyForQuality === true;
 
@@ -169,14 +169,14 @@ export function resolveCanonicalQualityState(input: {
   if (jiraQs != null) {
     push(
       "qualityState",
-      "praxis.state",
+      "flagridge.state",
       jiraQs,
       expectedApproved,
       jiraQs === qualityState ? "match" : "mismatch",
       jiraQs === qualityState ? undefined : "QUALITY_STATE_DIVERGENT",
     );
   } else {
-    push("qualityState", "praxis.state", null, expectedApproved, qualityState ? "missing" : "match");
+    push("qualityState", "flagridge.state", null, expectedApproved, qualityState ? "missing" : "match");
   }
 
   if (localQs != null) {
@@ -198,7 +198,7 @@ export function resolveCanonicalQualityState(input: {
   const manifestQs =
     staleManifestQs ?? (typeof input.workPackageManifest?.status === "string" ? input.workPackageManifest.status : null);
   if (manifestQs !== null) {
-    push("qualityState", "praxis.workPackageManifest", manifestQs, qualityState, "ignored", "STALE_WORK_PACKAGE_MANIFEST_NOT_CANONICAL");
+    push("qualityState", "flagridge.workPackageManifest", manifestQs, qualityState, "ignored", "STALE_WORK_PACKAGE_MANIFEST_NOT_CANONICAL");
   }
 
   if (applyPartial) {
@@ -214,7 +214,7 @@ export function resolveCanonicalQualityState(input: {
     push("apply", "quality-apply.json", apply?.lifecycle, "committed", "match");
   }
 
-  const mismatches = consistency.filter((c) => c.consistency === "mismatch" && c.source !== "praxis.workPackageManifest");
+  const mismatches = consistency.filter((c) => c.consistency === "mismatch" && c.source !== "flagridge.workPackageManifest");
   const overallConsistency: QualityLifecycleSnapshot["overallConsistency"] = applyPartial
     ? "partial"
     : mismatches.length
@@ -236,7 +236,7 @@ export function resolveCanonicalQualityState(input: {
     applyOk: apply?.ok ?? null,
     applyPartial: applyPartial,
     sources: {
-      praxisState: input.praxisState ?? null,
+      flagridgeState: input.flagridgeState ?? null,
       localManifest: input.localManifest
         ? {
             qualityState: input.localManifest.qualityState ?? null,
@@ -290,21 +290,21 @@ export async function collectQualityLifecycleSnapshot(opts: {
     });
   }
   const issue = await opts.provider.getIssue(wpKey);
-  const praxisState = (await opts.provider.readPraxisState<Record<string, unknown>>(wpKey)) ?? null;
+  const flagridgeState = (await opts.provider.readFlagridgeState<Record<string, unknown>>(wpKey)) ?? null;
   const workPackageManifest =
-    (await opts.provider.getIssueProperty<Record<string, unknown>>(wpKey, "praxis.workPackageManifest")) ?? null;
-  const claim = (await opts.provider.getIssueProperty<Record<string, unknown>>(wpKey, "praxis.claim")) ?? null;
+    (await opts.provider.getIssueProperty<Record<string, unknown>>(wpKey, "flagridge.workPackageManifest")) ?? null;
+  const claim = (await opts.provider.getIssueProperty<Record<string, unknown>>(wpKey, "flagridge.claim")) ?? null;
   const appliedProp = await opts.provider.getIssueProperty<unknown>(wpKey, QUALITY_APPLIED_REVIEW_PROP);
   const mergedState = {
-    ...(praxisState ?? {}),
-    reviewId: praxisState?.reviewId ?? appliedProp,
+    ...(flagridgeState ?? {}),
+    reviewId: flagridgeState?.reviewId ?? appliedProp,
   };
   return resolveCanonicalQualityState({
     workPackageId: opts.workPackageId,
     jiraWorkPackageKey: wpKey,
     jiraStatus: issue.status,
     jiraStatusCategory: issue.statusCategory,
-    praxisState: mergedState,
+    flagridgeState: mergedState,
     localManifest,
     workPackageManifest,
     claim,

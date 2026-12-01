@@ -1,4 +1,4 @@
-import { PraxisOpError } from "./operations.js";
+import { FlagridgeOpError } from "./operations.js";
 
 export const EXIT = {
   OK: 0,
@@ -20,7 +20,7 @@ const CODE_EXIT: Record<string, ExitCode> = {
   EXTERNAL_SERVICE_ERROR: EXIT.EXTERNAL,
   CONFLICT: EXIT.CONFLICT,
   LOCAL_RUNTIME_UNAVAILABLE: EXIT.LOCAL_UNAVAILABLE,
-  PRAXIS_RUNTIME_UNAVAILABLE: EXIT.LOCAL_UNAVAILABLE,
+  FLAGRIDGE_RUNTIME_UNAVAILABLE: EXIT.LOCAL_UNAVAILABLE,
   VALIDATION_FAILED: EXIT.VALIDATION,
   REPOSITORY_UNAVAILABLE: EXIT.USAGE,
   JIRA_CONFIG_UNAVAILABLE: EXIT.USAGE,
@@ -50,7 +50,7 @@ const CODE_EXIT: Record<string, ExitCode> = {
 };
 
 export function exitFromError(err: unknown): ExitCode {
-  if (err instanceof PraxisOpError) {
+  if (err instanceof FlagridgeOpError) {
     return CODE_EXIT[err.code] ?? EXIT.USAGE;
   }
   const msg = err instanceof Error ? err.message : String(err);

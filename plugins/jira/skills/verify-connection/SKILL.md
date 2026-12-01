@@ -17,9 +17,9 @@ Smoke-check that env credentials reach Jira Server. Wraps `JiraClient.verifyConn
 
 | Env | Required | Notes |
 |-----|----------|-------|
-| `PRAXIS_JIRA_BASE_URL` | yes | No trailing slash |
-| `PRAXIS_JIRA_TOKEN` | yes | Bearer |
-| `PRAXIS_JIRA_PROJECT_KEY` | yes | Loaded with client even if unused here |
+| `FLAGRIDGE_JIRA_BASE_URL` | yes | No trailing slash |
+| `FLAGRIDGE_JIRA_TOKEN` | yes | Bearer |
+| `FLAGRIDGE_JIRA_PROJECT_KEY` | yes | Loaded with client even if unused here |
 
 ## REST assumptions
 
