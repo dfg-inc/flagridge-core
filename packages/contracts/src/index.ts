@@ -589,6 +589,8 @@ export type {
 } from "./user-approval.js";
 export { appendDecisionAmendments, auditDecisionJournal, effectiveDecisions, readDecisionJournal } from "./decision-journal.js";
 export type { AmendmentRule, DecisionAmendment, JournalFinding, JournalLine, ObservedRoundTrip } from "./decision-journal.js";
+export { MAX_EVENT_FILE_BYTES, WORKFLOW_EVENT_VERSION, newCallId, newTraceId, readWorkflowEvents, recordWorkflowEvent, workflowEventsPath } from "./workflow-events.js";
+export type { WorkflowEvent, WorkflowEventInput, WorkflowEventLog, WorkflowEventStatus } from "./workflow-events.js";
 
 // Planning: stages, scope and review, prototype, story plan, story editing, repositories, impact, next step.
 export * from "./planning-schemas.js";
