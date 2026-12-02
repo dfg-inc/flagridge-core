@@ -137,6 +137,15 @@ describe("workflow event log", () => {
     expect(readFileSync(workflowEventsPath(repo, "WI-A-001"), "utf8")).not.toMatch(/ghp_|password|secret/);
   });
 
+  it("neither writes nor reads the log when the state home is inside the repository", () => {
+    process.env.FLAGRIDGE_STATE_HOME = join(repo, ".state");
+    expect(recordWorkflowEvent(repo, call())).toBeNull();
+    expect(existsSync(join(repo, ".state"))).toBe(false);
+    const log = readWorkflowEvents(repo, "WI-A-001");
+    expect(log.unavailable).toMatch(/inside the repository/);
+    expect(log.events).toEqual([]);
+  });
+
   it("keeps the log outside the repository and private to the user", () => {
     recordWorkflowEvent(repo, call());
     const path = workflowEventsPath(repo, "WI-A-001");

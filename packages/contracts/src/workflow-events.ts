@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { repositoryKey, securityStateHome } from "./user-approval.js";
+import { repositoryKey, securityStateHome, securityStateInsideRepository } from "./user-approval.js";
 
 /**
  * The workflow event log: what called which tool, when, how long it took and how it ended, under one trace ID per Work Item.
@@ -143,10 +143,12 @@ function parseEvent(text: string): WorkflowEvent | null {
 
 /**
  * Append one event. Never throws: a failure to log must not fail the tool call, so the result is null when the event was not
- * written (no place for the state, the file is full, the lock could not be taken, the disk refused).
+ * written (no place for the state, the state home is inside the repository, the file is full, the lock could not be taken, the
+ * disk refused). Like the journal and the ledger it is never written where the repository's own contents can edit it.
  */
 export function recordWorkflowEvent(repo: string, input: WorkflowEventInput): WorkflowEvent | null {
   try {
+    if (securityStateInsideRepository(repo)) return null;
     const workItemId = input.workItemId ?? null;
     const path = workflowEventsPath(repo, workItemId);
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
@@ -202,6 +204,8 @@ export type WorkflowEventLog = {
   malformed: number;
   /** True when the filter or the limit left out lines that exist. */
   truncated: boolean;
+  /** Set when the log was not read: Flagridge's state home would be inside the repository, where the repository can edit it. */
+  unavailable?: string;
 };
 
 /**
@@ -215,6 +219,8 @@ export function readWorkflowEvents(
 ): WorkflowEventLog {
   const path = workflowEventsPath(repo, workItemId);
   const log: WorkflowEventLog = { path, events: [], chain: { ok: true, checked: 0 }, malformed: 0, truncated: false };
+  const inside = securityStateInsideRepository(repo);
+  if (inside) return { ...log, unavailable: `the state home (${inside}) is inside the repository, where the repository's own contents can edit it` };
   if (!existsSync(path)) return log;
   const lines = readFileSync(path, "utf8").split("\n").filter((line) => line.length > 0);
   let previousText: string | undefined;
