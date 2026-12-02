@@ -1,6 +1,6 @@
 {
   "name": "@flagridge/catalog",
-  "version": "0.1.0-alpha.49.3",
+  "version": "0.1.0-alpha.50",
   "private": true,
   "type": "module",
   "description": "Flagridge plugin lineup catalog",

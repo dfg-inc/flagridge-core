@@ -1,6 +1,6 @@
 {
   "name": "@flagridge/e2e",
-  "version": "0.1.0-alpha.49.3",
+  "version": "0.1.0-alpha.50",
   "private": true,
   "type": "module",
   "description": "Executable BA→Arch→Dev→Quality pipeline e2e + contract checks",
