@@ -30,7 +30,7 @@
 
 1. Нужны права **Owner** организации или **Admin** на каждый репозиторий.
 2. Запишите текущее состояние: список репозиториев, их видимость, ветки по умолчанию, защищённые ветки, секреты Actions, вебхуки, deploy keys, Pages. После переименования всё это сохраняется, но запись нужна для сверки.
-3. **Проверить**: какой репозиторий сейчас считается основным, GitLab или GitHub. Релизные скрипты публикуют в обе стороны (`publish-gitlab-release.mjs`, `publish-standalone-remote.mjs`, workflow `release.yml` на GitHub). Переименование на GitHub не должно разойтись с GitLab: договоритесь, куда идёт релиз alpha.51.
+3. **Решено (2026-12-11): основной репозиторий GitLab, GitHub дубликат.** Поэтому GitHub нужно только переименовать и потом держать в зеркале GitLab (раздел «Зеркало» ниже). Релизы публикуются из GitLab CI (`publish_release`).
 4. Не создавайте новые репозитории с именами `praxis-*` после переименования: GitHub тогда сломает автоматический редирект старого адреса.
 5. Закройте или предупредите об открытых pull request и работающих workflow. Они не теряются, но URL в них поменяется.
 
@@ -56,6 +56,36 @@
 ## Что обновить в самом коде после переименования
 
 Большая часть уже указывает на новые адреса. Проверьте остатки поиском по всем репозиториям: `grep -rIn "praxis" --exclude-dir=node_modules --exclude-dir=dist .` и поправьте найденное в README, `package.json` (`repository`, `homepage`, `bugs`), `marketplace.json` и документации. По моей проверке в скиллах четырёх ролей упоминаний `praxis` нет.
+
+## Быстрый способ: готовые команды (GitHub CLI)
+
+Нужен установленный `gh` и вход: `gh auth login` (владелец организации). Сначала только чтение:
+
+```bash
+gh repo list dfg-inc --limit 50 --json name,visibility,isArchived,pushedAt
+```
+
+Сверьте имена со столбцом «Старое имя» выше, затем переименуйте в указанном порядке (подставьте реальные старые имена):
+
+```bash
+for pair in praxis-ba:flagridge-ba praxis-developer:flagridge-developer praxis-architect:flagridge-architect \
+            praxis-quality:flagridge-quality praxis-core:flagridge-core praxis-runtime:flagridge-runtime \
+            praxis-marketplace:flagridge-marketplace praxis-docs:flagridge-docs; do
+  old=${pair%%:*}; new=${pair##*:}
+  gh repo rename "$new" --repo "dfg-inc/$old" --yes
+done
+```
+
+Переименование обратимо тем же способом. Не удаляйте и не пересоздавайте репозитории: так пропадут редиректы, звёзды и Releases.
+
+## Зеркало GitLab → GitHub
+
+Раз основной GitLab, GitHub должен получать из него и ветки, и теги, иначе он снова разойдётся:
+
+1. Сначала выполните переименование (выше), и только потом настраивайте зеркало.
+2. В GitLab: проект → **Settings → Repository → Mirroring repositories** → адрес `https://github.com/dfg-inc/flagridge-<имя>.git`, направление **Push**, отметьте зеркалирование всех веток и тегов. Для доступа нужен токен GitHub с правом записи в репозиторий (создайте его сами, в чат не присылайте).
+3. Решите, нужны ли на GitHub собственные релизы. В репозиториях есть `.github/workflows/release.yml`, который срабатывает на тег `v*`: при зеркалировании тегов он запустится и создаст GitHub Release. Если релизы должны быть только в GitLab, отключите эти workflow на GitHub или уберите триггер.
+4. Защитите ветку по умолчанию на GitHub от прямых пушей: пишет туда только зеркало.
 
 ## Маркетплейс и пользователи
 
