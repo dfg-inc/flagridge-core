@@ -1,6 +1,6 @@
 {
   "name": "@flagridge/cli",
-  "version": "0.1.0-alpha.50",
+  "version": "0.1.0-alpha.51",
   "private": true,
   "type": "module",
   "description": "Public Flagridge CLI — canonical machine/runtime interface for agents, CI, and plugins",

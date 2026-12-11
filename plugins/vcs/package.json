@@ -1,6 +1,6 @@
 {
   "name": "@flagridge/vcs",
-  "version": "0.1.0-alpha.50",
+  "version": "0.1.0-alpha.51",
   "private": true,
   "type": "module",
   "description": "Flagridge Git/VCS operations, GitHub and GitLab providers, Git Delivery lifecycle",

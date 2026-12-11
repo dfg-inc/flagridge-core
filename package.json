@@ -1,7 +1,7 @@
 {
   "name": "flagridge-core",
   "private": true,
-  "version": "0.1.0-alpha.50",
+  "version": "0.1.0-alpha.51",
   "description": "Shared Flagridge libraries — contracts, CLI, VCS, Jira, plugin-sdk, knowledge",
   "workspaces": [
     "packages/*",

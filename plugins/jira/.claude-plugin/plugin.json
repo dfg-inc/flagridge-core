@@ -1,6 +1,6 @@
 {
   "name": "flagridge-jira",
-  "version": "0.1.0-alpha.50",
+  "version": "0.1.0-alpha.51",
   "description": "Flagridge Jira Server integration (company infra, closed).",
   "author": {
     "name": "dfuture-co"
